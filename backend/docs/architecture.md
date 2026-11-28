@@ -533,9 +533,13 @@ This allows developers to trace related operations across multiple services with
 
 Each backend application provides an individual health endpoint.
 
-The API Gateway also provides an aggregated health check for the backend system.
+The Gateway's individual endpoint checks its own availability. Each business
+service checks readiness using its own Prisma client.
 
-The aggregated health check should report the availability of the API Gateway and six business services.
+The Gateway's development-only aggregate reports the availability of all six
+business services. It runs the upstream checks concurrently with a fixed
+deadline for each check. Health checks use dedicated payloads. See
+[Health Check APIs](api-conventions.md#17-health-check-apis) for the contracts.
 
 Health checks must:
 
@@ -544,9 +548,6 @@ Health checks must:
 - Avoid exposing sensitive configuration.
 - Avoid performing unnecessary business operations.
 
-Aggregated health information is intended for development and authorized management usage.
-
-The exact endpoint contract and readiness criteria must be finalized during implementation.
 
 ## 13. External Service Integrations
 
@@ -635,11 +636,9 @@ The following implementation details remain to be finalized:
 - Exact trusted identity header names.
 - Client and Management token storage.
 - Detailed role permission matrix.
-- Shared package linking and build configuration.
 - Cross-service operation ordering.
 - Durable compensation and recovery mechanisms.
 - Idempotency implementation.
-- Aggregated health check contract.
 - Database seeding implementation.
 - External provider configuration and integration details.
 

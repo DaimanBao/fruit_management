@@ -1,0 +1,25 @@
+import { internalCommunicationSchema, parseEnvironment, serverEnvironmentSchema } from "@fruit-management/shared";
+import { config } from "dotenv";
+import { z } from "zod";
+
+config({ quiet: true });
+
+const upstreamUrl = z.url({ protocol: /^https?$/ });
+const serviceUrl = upstreamUrl.refine((value) => {
+    const url = URL.parse(value);
+    return url !== null && !url.username && !url.password && !url.search && !url.hash;
+}, "Expected an HTTP(S) service base URL without credentials, query, or fragment");
+const gatewayEnvironmentSchema = serverEnvironmentSchema.extend({
+    ...internalCommunicationSchema.shape,
+    PORT: serverEnvironmentSchema.shape.PORT.prefault("3000"),
+    CORS_ORIGIN: upstreamUrl.refine((value) => URL.parse(value)?.origin === value, "Expected an HTTP(S) origin"),
+    AUTH_SERVICE_URL: serviceUrl,
+    USER_SERVICE_URL: serviceUrl,
+    PRODUCT_SERVICE_URL: serviceUrl,
+    ORDER_SERVICE_URL: serviceUrl,
+    PAYMENT_SERVICE_URL: serviceUrl,
+    PROMOTION_SERVICE_URL: serviceUrl,
+});
+
+export const env = parseEnvironment(gatewayEnvironmentSchema, process.env);
+export const serviceHealthEnabled = process.env.NODE_ENV === "development";

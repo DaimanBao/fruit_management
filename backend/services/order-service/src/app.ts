@@ -1,16 +1,21 @@
-import express from "express"
+import { createDatabaseHealthHandler, createErrorHandler, createRequestIdMiddleware, notFoundHandler, requireInternalApiKey } from "@fruit-management/shared";
+import express from "express";
+import { env } from "./config/env";
+import { logger } from "./config/logger";
+import prisma from "./config/prisma";
 
 const app = express();
 
-app.use(express.json())
+app.use(createRequestIdMiddleware(logger));
+app.use(
+    ["/internal/client", "/internal/management", "/internal/service"],
+    requireInternalApiKey(env.INTERNAL_API_KEY),
+);
+app.use(express.json());
 
-app.get('/health', (_req, res) => {
-    res.status(200).json(
-        {
-            "status": "ok",
-            "service": "Order Service"
-        }
-    )
-})
+app.get("/health", createDatabaseHealthHandler("Order Service", () => prisma.$queryRaw`SELECT 1`, logger));
 
-export default app
+app.use(notFoundHandler);
+app.use(createErrorHandler(logger));
+
+export default app;

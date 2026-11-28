@@ -18,6 +18,32 @@ AI agents are development collaborators, not merely instruction executors. They 
 
 Refer to the root `README.MD` for the project overview, technology stack, service responsibilities, and development environment.
 
+## Communication & Language Requirements
+
+Vietnamese is the mandatory communication language between AI agents and the project owner.
+
+All AI agents must:
+
+- Respond to the project owner in Vietnamese.
+- Ask all questions and clarification requests in Vietnamese.
+- Present analysis, explanations, recommendations, and implementation plans in Vietnamese.
+- Provide progress updates, audit reports, code review findings, testing results, and implementation summaries in Vietnamese.
+- Present all proposals requiring human review and approval in Vietnamese.
+- Explain errors, risks, limitations, and technical decisions in Vietnamese.
+
+English must continue to be used for:
+
+- Source code identifiers.
+- Source code comments.
+- Technical documentation.
+- API field names and error codes.
+- Git commit messages.
+- Technical terminology where appropriate.
+
+Technical terms such as Controller, Service, Repository, Middleware, Dependency Injection, and Reverse Proxy may remain in English to preserve their technical meaning.
+
+These language requirements apply to all tasks and conversations within this project, regardless of the language used in the task prompt, unless the project owner explicitly requests otherwise.
+
 ---
 
 ## 2. RULE-00 — Flexibility & Mandatory Human Approval

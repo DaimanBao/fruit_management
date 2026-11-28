@@ -941,7 +941,9 @@ Use error-handling behavior compatible with Express 5.
 
 Do not introduce redundant asynchronous controller wrappers without a practical requirement.
 
-The exact shared application error structure must be finalized during backend foundation implementation.
+The shared package defines `AppError` with an HTTP status, a stable error code,
+and a client-safe message. The shared error middleware serializes the approved
+error envelope.
 
 ## 14. Logging Conventions
 
@@ -1510,16 +1512,12 @@ Distinguish approved decisions, implementation examples, proposed conventions, a
 
 The following details remain to be finalized when required:
 
-- Shared package name and dependency-linking strategy.
-- Shared package build configuration.
-- Exact application error structure.
 - Reverse proxy library and configuration.
 - Frontend directory organization.
 - Angular authentication state implementation.
 - Angular API client organization.
 - Formatting and linting configuration.
 - Testing frameworks and test organization.
-- Environment validation implementation.
 - Standard business identifier generation helpers.
 - Decimal arithmetic and serialization implementation.
 - Local transaction integration between services and repositories.
