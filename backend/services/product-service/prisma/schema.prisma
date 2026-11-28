@@ -4,11 +4,131 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique @db.VarChar(150)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  products Product[]
+}
+
+model Unit {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @unique @db.VarChar(50)
+  allowDecimal Boolean   @default(false)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  products Product[]
+}
+
+model Origin {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique @db.VarChar(100)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  supplierProducts SupplierProduct[]
+}
+
+model Supplier {
+  id          String    @id @default(uuid()) @db.Uuid
+  code        String    @unique @db.VarChar(50)
+  name        String    @db.VarChar(150)
+  contactName String?   @db.VarChar(100)
+  phone       String    @db.VarChar(20)
+  email       String?   @db.VarChar(150)
+  address     String    @db.VarChar(255)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  supplierProducts SupplierProduct[]
+}
+
+model Product {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String    @db.VarChar(200)
+  categoryId String    @db.Uuid
+  unitId     String    @db.Uuid
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  category Category @relation(fields: [categoryId], references: [id])
+  unit     Unit     @relation(fields: [unitId], references: [id])
+
+  supplierProducts SupplierProduct[]
+
+  @@unique([name, categoryId, unitId])
+  @@index([categoryId])
+  @@index([unitId])
+}
+
+model SupplierProduct {
+  id          String    @id @default(uuid()) @db.Uuid
+  productId   String    @db.Uuid
+  supplierId  String    @db.Uuid
+  originId    String    @db.Uuid
+  sku         String    @unique @db.VarChar(50)
+  description String?   @db.VarChar(1000)
+  costPrice   Decimal   @db.Decimal(18, 2)
+  price       Decimal   @db.Decimal(18, 2)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  product  Product  @relation(fields: [productId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  origin   Origin   @relation(fields: [originId], references: [id])
+
+  images    ProductImage[]
+  inventory Inventory?
+
+  @@unique([productId, supplierId])
+  @@index([supplierId])
+  @@index([originId])
+}
+
+model ProductImage {
+  id                String   @id @default(uuid()) @db.Uuid
+  supplierProductId String   @db.Uuid
+  imageUrl          String   @db.VarChar(500)
+  isMain            Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  supplierProduct SupplierProduct @relation(fields: [supplierProductId], references: [id], onDelete: Cascade)
+
+  @@index([supplierProductId])
+}
+
+model Inventory {
+  id                String   @id @default(uuid()) @db.Uuid
+  supplierProductId String   @unique @db.Uuid
+  stock             Decimal  @default(0) @db.Decimal(12, 3)
+  minStock          Decimal  @default(0) @db.Decimal(12, 3)
+  maxStock          Decimal  @db.Decimal(12, 3)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  supplierProduct SupplierProduct @relation(fields: [supplierProductId], references: [id])
 }

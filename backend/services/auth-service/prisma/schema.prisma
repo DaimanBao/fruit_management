@@ -4,11 +4,95 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum OtpChannel {
+  EMAIL
+  SMS
+}
+
+enum OtpPurpose {
+  REGISTER
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  CHANGE_PASSWORD
+  CHANGE_PHONE
+  CHANGE_EMAIL
+}
+
+enum OAuthProvider {
+  GOOGLE
+}
+
+model Account {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @unique @db.Uuid
+  username     String    @unique @db.VarChar(50)
+  passwordHash String    @db.VarChar(255)
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  refreshTokens    RefreshToken[]
+  otpVerifications OtpVerification[]
+  oauthAccounts    OAuthAccount[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  accountId String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(255)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+}
+
+model OtpVerification {
+  id        String     @id @default(uuid()) @db.Uuid
+  accountId String?    @db.Uuid
+  target    String     @db.VarChar(150)
+  channel   OtpChannel
+  purpose   OtpPurpose
+  codeHash  String     @db.VarChar(255)
+  attempts  Int        @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime   @default(now())
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([target, purpose])
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid()) @db.Uuid
+  accountId         String        @db.Uuid
+  provider          OAuthProvider
+  providerAccountId String        @db.VarChar(255)
+  createdAt         DateTime      @default(now())
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([accountId, provider])
 }
