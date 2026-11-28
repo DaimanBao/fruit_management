@@ -4,11 +4,94 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum VoucherUsageStatus {
+  ACTIVE
+  RELEASED
+}
+
+model ProductDiscount {
+  id              String  @id @default(uuid()) @db.Uuid
+  code            String  @unique @db.VarChar(50)
+  name            String  @db.VarChar(150)
+  description     String? @db.VarChar(1000)
+  discountPercent Decimal @db.Decimal(5, 2)
+  applyToAll      Boolean @default(false)
+
+  startAt  DateTime
+  endAt    DateTime
+  isActive Boolean  @default(true)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  items ProductDiscountItem[]
+
+  @@index([isActive, startAt, endAt])
+  @@index([deletedAt])
+}
+
+model ProductDiscountItem {
+  id                String   @id @default(uuid()) @db.Uuid
+  productDiscountId String   @db.Uuid
+  supplierProductId String   @db.Uuid
+  createdAt         DateTime @default(now())
+
+  productDiscount ProductDiscount @relation(fields: [productDiscountId], references: [id], onDelete: Restrict)
+
+  @@unique([productDiscountId, supplierProductId])
+  @@index([supplierProductId])
+}
+
+model Voucher {
+  id          String  @id @default(uuid()) @db.Uuid
+  code        String  @unique @db.VarChar(50)
+  name        String  @db.VarChar(150)
+  description String? @db.VarChar(1000)
+
+  discountAmount Decimal @db.Decimal(18, 2)
+  minOrderAmount Decimal @default(0) @db.Decimal(18, 2)
+
+  usageLimit   Int
+  perUserLimit Int @default(1)
+
+  startAt  DateTime
+  endAt    DateTime
+  isActive Boolean  @default(true)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  usages VoucherUsage[]
+
+  @@index([isActive, startAt, endAt])
+  @@index([deletedAt])
+}
+
+model VoucherUsage {
+  id             String             @id @default(uuid()) @db.Uuid
+  voucherId      String             @db.Uuid
+  userId         String             @db.Uuid
+  orderId        String             @db.Uuid
+  discountAmount Decimal            @db.Decimal(18, 2)
+  status         VoucherUsageStatus @default(ACTIVE)
+
+  createdAt  DateTime  @default(now())
+  releasedAt DateTime?
+
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+
+  @@unique([voucherId, orderId])
+  @@index([voucherId, userId, status])
+  @@index([orderId])
 }
