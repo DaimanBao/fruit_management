@@ -230,11 +230,7 @@ Each backend service maintains its own environment configuration.
 
 Configure the service port, database connection string, and other required environment variables according to the service configuration.
 
-Install dependencies in each backend service and the API Gateway:
-
-```bash
-npm install
-```
+Install dependencies using the shared package workflow below.
 
 For database-backed services, generate the Prisma Client:
 
@@ -245,7 +241,7 @@ npm run db:generate
 Apply committed database migrations to the local database:
 
 ```bash
-npx prisma migrate deploy
+npx prisma migrate deploy --config prisma7.config.ts
 ```
 
 To create a new migration during development, use:
@@ -256,6 +252,96 @@ npm run db:migrate
 
 Database schema changes must follow the project approval process.
 
+#### Shared Backend Package
+
+All seven backend applications consume `@fruit-management/shared` through local
+`file:` dependencies. Run these commands from the repository root with Node.js 24
+and npm's default `install-links=false` behavior:
+
+```powershell
+npm --prefix backend/shared ci
+npm --prefix backend/api-gateway ci
+foreach ($service in 'auth', 'user', 'product', 'order', 'payment', 'promotion') {
+    npm --prefix "backend/services/$service-service" ci
+}
+```
+
+Set `CORS_ORIGIN` in the Gateway's local `.env` to the frontend's HTTP(S)
+origin, for example `http://localhost:4200`, and configure the six upstream
+service base URLs. Each application's `.env.example` lists its settings.
+Business services require their own PostgreSQL `DATABASE_URL`. Ports default to
+`3000` through `3006` as listed below. `NODE_ENV` defaults to `development`.
+Set it to `production` in deployments. `LOG_LEVEL` optionally overrides the
+defaults (`debug` in development, `warn` in test, and `info` in production).
+
+From an application directory, run `npm run dev` to load the shared
+TypeScript source and restart on shared source changes. Run `npm run build`
+to compile the shared package before compiling the application, then
+`npm start` to run the compiled application. To build the shared package by
+itself, run `npm --prefix backend/shared run build` from the repository root.
+This emits CommonJS and TypeScript declarations in `backend/shared/dist/`.
+Generate the Prisma Client for each business service before its first build or
+development startup on a fresh checkout.
+
+Use the package entry point for shared utilities:
+
+```typescript
+import { sendSuccess } from "@fruit-management/shared";
+```
+
+Validate each request input explicitly at its endpoint with the corresponding Zod
+schema (for example, `bodySchema.parse(request.body)`,
+`paramsSchema.parse(request.params)`, or `querySchema.parse(request.query)`).
+Use the parsed value and let the shared Express error middleware handle validation
+failures. For a successful operation without result data, pass `null` to
+`sendSuccess`. Keep secrets and raw request data out of log fields and messages.
+
+#### Internal Communication
+
+Set the same non-empty `INTERNAL_API_KEY` in all seven local `.env` files. Keep
+the value private and use an opaque token without spaces or commas.
+`INTERNAL_HTTP_TIMEOUT_MS` is optional and defaults to `5000`. Applications
+validate these settings at startup. Gateway's aggregate health probes use their
+own 2000 ms deadline.
+
+Create one internal Axios client per configured upstream. Pass the current
+request ID in each call's headers. The following example assumes `env`,
+`response`, and the internal endpoint path are provided by the application:
+
+```typescript
+import { createInternalClient, REQUEST_ID_HEADER } from "@fruit-management/shared";
+
+const client = createInternalClient({
+    baseURL: env.AUTH_SERVICE_URL,
+    internalApiKey: env.INTERNAL_API_KEY,
+    timeout: env.INTERNAL_HTTP_TIMEOUT_MS,
+});
+
+await client.get(internalEndpointPath, {
+    headers: { [REQUEST_ID_HEADER]: response.locals.requestId },
+});
+```
+
+Use relative paths. The interceptor attaches `x-internal-api-key` and generates
+a request ID for an independent operation. Proxying and redirects are disabled.
+Rejected upstream 4xx responses retain their status and use a generic error
+message. The client maps connection failures to 503, timeouts to 504, and
+unexpected upstream responses to 502. Upstream response bodies and Axios
+configurations must stay out of logs. The client makes one attempt. A timeout or
+connection failure can leave the outcome of a write unknown.
+
+Gateway creates an ID for each request. All six business services apply the key
+guard to the three internal namespaces and adopt a valid incoming ID only after authentication.
+Handlers can read `response.locals.requestId`. Pino includes it on request
+completion at debug level and on unexpected request errors.
+
+After building Gateway (which also builds shared), run the focused internal
+communication and health regression tests from the repository root with Node.js 24:
+
+```powershell
+node --test backend/services/auth-service/test/*.test.cjs backend/api-gateway/test/*.test.cjs
+```
+
 ### 8.5. Start Backend Services
 
 Run the following command inside each service directory and the API Gateway:
@@ -265,6 +351,9 @@ npm run dev
 ```
 
 Each backend application runs independently on its configured port.
+On Windows, use `backend/scripts/start-all.ps1` and
+`backend/scripts/stop-all.ps1` to manage the development processes. The VS Code
+task **Start All Backend** runs the same development commands.
 
 ### 8.6. Start Frontend
 
@@ -295,6 +384,20 @@ http://localhost:3004/health
 http://localhost:3005/health
 http://localhost:3006/health
 ```
+
+Gateway's individual check is independent of upstream availability. The six
+business services run a read-only `SELECT 1` through their existing Prisma
+clients. The adapter waits up to 1000 ms for a PostgreSQL connection or pool
+checkout. Each service allows one readiness query in flight and answers after
+at most 1500 ms under normal event-loop scheduling. A timed-out HTTP check
+cannot cancel a Prisma query already sent. Other probes report unavailable
+until that query settles, then the next request runs a fresh check. TCP
+keepalive helps detect broken connections.
+
+With `NODE_ENV=development` explicitly set, `GET http://localhost:3000/health/services` probes all six
+business services concurrently with a 2000 ms deadline for each request.
+See [Health Check APIs](backend/docs/api-conventions.md#17-health-check-apis)
+for the response contracts.
 
 ## 9. AI-Assisted Development
 
@@ -351,7 +454,8 @@ The project is currently under active development.
 
 - Technology stack defined.
 - Service-oriented architecture defined.
-- Backend service structure initialized.
+- Backend foundation integrated across all seven applications.
+- Individual database readiness checks and development aggregate health verified.
 - PostgreSQL environment configured.
 - Database schemas designed.
 - Shared Agent Skills prepared.

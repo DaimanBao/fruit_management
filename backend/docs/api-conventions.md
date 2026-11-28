@@ -761,7 +761,9 @@ Direct service-to-service requests use an Axios Request Interceptor to attach th
 
 Business services must validate internal authentication before processing applicable requests.
 
-The exact internal authentication and trusted identity header names remain to be finalized.
+The internal authentication header is `x-internal-api-key`. A missing, duplicate,
+malformed, or invalid key returns HTTP 401 with `INVALID_INTERNAL_API_KEY` in the
+standard error envelope. Trusted identity header names remain to be finalized.
 
 ### 12.5. Trusted Headers
 
@@ -833,7 +835,10 @@ Retry and recovery behavior must follow the approved business workflow.
 
 ## 14. Request ID
 
-The API Gateway generates a request ID for incoming frontend requests.
+The API Gateway generates a new UUIDv4 for each incoming request and sends it in
+the response header. Incoming client IDs are ignored. Business services accept a
+single valid UUIDv4 from an authenticated internal request. Otherwise, the service
+uses a locally generated UUIDv4.
 
 The approved request ID header is:
 
@@ -932,20 +937,29 @@ Any required exceptions to the standard API conventions must be explicitly docum
 
 ## 17. Health Check APIs
 
-Each backend application provides an individual health endpoint.
+Health endpoints use dedicated JSON payloads and return `x-request-id`.
 
-The API Gateway provides an aggregated backend health check.
+| Endpoint | HTTP status | Payload |
+| --- | --- | --- |
+| Gateway `GET /health` | 200 | `{"status":"ok","service":"api-gateway"}` |
+| Business service `GET /health` | 200 or 503 | `{"status":"ok","service":"Auth Service"}` or `{"status":"unavailable","service":"Auth Service"}` |
+| Gateway `GET /health/services` | 200 or 503 | `{"status":"ok","services":{...}}` or `{"status":"degraded","services":{...}}` |
 
-Health endpoints must:
+A business service reports its display name and uses its own database readiness
+result. Its individual endpoint is accessible without the internal API key.
+Gateway's individual response is independent of the business services.
 
-- Avoid exposing credentials and sensitive configuration.
-- Return meaningful availability information.
-- Use appropriate HTTP status codes.
-- Avoid unnecessary business operations.
+The aggregate is registered only with `NODE_ENV=development` explicitly set. Its `services` object always
+contains `auth`, `user`, `product`, `order`, `payment`, and `promotion`, each
+with the value `"ok"` or `"unavailable"`. It returns 200 when all six are
+available, otherwise 503. Gateway forwards its current request ID to all six
+concurrent probes and allows 2000 ms per probe. Failed, timed-out, unsuccessful,
+or invalid upstream responses count as unavailable. Gateway makes one request
+per upstream and evaluates every aggregate request afresh. In test, in
+production, or when `NODE_ENV` is unset, the route returns the standard JSON
+404 response.
 
-Aggregated health information is intended for development and authorized management usage.
-
-The exact health response contract and readiness criteria remain to be finalized.
+Health responses omit sensitive configuration and diagnostic details.
 
 ## 18. API Security Requirements
 
@@ -1027,7 +1041,6 @@ Follow RULE-00 before implementing approved-contract changes.
 The following details remain to be finalized during implementation:
 
 - Exact endpoint contracts for each business module.
-- Internal authentication header names.
 - Trusted user identity header names.
 - Access-token transport.
 - Refresh-token transport.
@@ -1040,7 +1053,6 @@ The following details remain to be finalized during implementation:
 - Rate-limit configuration.
 - Idempotency request conventions.
 - External provider callback and webhook contracts.
-- Aggregated health check response structure.
 - API versioning strategy, if required.
 
 Pending decisions must not be treated as approved API contracts.

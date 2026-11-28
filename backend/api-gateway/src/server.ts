@@ -1,8 +1,13 @@
 import app from "./app";
-import "dotenv/config"
+import { env } from "./config/env";
+import { logger } from "./config/logger";
 
-const PORT = Number(process.env.PORT) || 3000
+app.listen(env.PORT, (error?: Error) => {
+    if (error) {
+        logger.error({ port: env.PORT }, "HTTP server failed to listen");
+        process.exitCode = 1;
+        return;
+    }
 
-app.listen(PORT, () => {
-    console.log("API Gateway is running very good!")
-})
+    logger.info({ port: env.PORT }, "HTTP server listening");
+});
