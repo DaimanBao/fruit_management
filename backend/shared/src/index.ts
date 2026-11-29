@@ -8,3 +8,5 @@ export { createLogger } from "./logger";
 export { createRequestIdMiddleware, REQUEST_ID_HEADER } from "./request-id";
 export { sendError, sendPaginated, sendSuccess } from "./response";
 export type { ErrorResponse, PaginatedResponse, Pagination, SuccessResponse } from "./response";
+export { getTrustedUserContext, requireUserContext, USER_ID_HEADER, USER_ROLE_HEADER } from "./user-context";
+export type { TrustedUserContext, UserRole } from "./user-context";

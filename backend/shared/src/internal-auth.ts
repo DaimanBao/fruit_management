@@ -5,6 +5,15 @@ import { internalApiKeySchema } from "./environment";
 import { isRequestId, REQUEST_ID_HEADER, setRequestId } from "./request-id";
 
 export const INTERNAL_API_KEY_HEADER = "x-internal-api-key";
+export const internalAuthentication = Symbol("internalAuthentication");
+
+declare global {
+    namespace Express {
+        interface Locals {
+            [internalAuthentication]?: true;
+        }
+    }
+}
 
 export function requireInternalApiKey(internalApiKey: string): RequestHandler {
     if (!internalApiKeySchema.safeParse(internalApiKey).success) {
@@ -20,6 +29,7 @@ export function requireInternalApiKey(internalApiKey: string): RequestHandler {
             return;
         }
 
+        response.locals[internalAuthentication] = true;
         const ids = request.headersDistinct[REQUEST_ID_HEADER];
         if (ids?.length === 1 && isRequestId(ids[0])) {
             setRequestId(response, ids[0]);

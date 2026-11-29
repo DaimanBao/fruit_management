@@ -127,6 +127,10 @@ Owns:
 
 Authentication credentials and account roles belong to Auth Service.
 
+The [User Service contract](user-service.md) defines the Phase 03.1.1 internal
+profile, avatar, and service-to-service APIs. Management profile reads remain
+disabled until Auth Service can establish the customer scope.
+
 ### 4.3. Product Service
 
 Owns:

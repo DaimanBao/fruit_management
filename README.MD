@@ -460,6 +460,12 @@ The project is currently under active development.
 - Database schemas designed.
 - Shared Agent Skills prepared.
 
+### User Service
+
+- Internal profile, avatar, and service-to-service APIs implemented.
+- Management profile reads require customer-scope integration with Auth Service.
+- See the [User Service contract and test instructions](backend/docs/user-service.md).
+
 ### Upcoming Development
 
 - Finalize AI development rules and technical documentation.
