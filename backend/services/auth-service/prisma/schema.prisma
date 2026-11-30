@@ -31,6 +31,7 @@ enum OtpPurpose {
   CHANGE_PASSWORD
   CHANGE_PHONE
   CHANGE_EMAIL
+  LOGIN
 }
 
 enum OAuthProvider {

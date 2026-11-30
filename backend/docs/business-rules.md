@@ -198,7 +198,9 @@ Inactive and deleted accounts must not establish new authenticated sessions.
 
 Authentication failures must not expose sensitive account information.
 
-The exact login OTP requirements and session security policies must be finalized before implementation.
+Login requires an SMS OTP after password verification. The Auth Service checks
+account eligibility and the current verified phone before completing login.
+See the [Core Authentication contract](auth-service.md) for session rules.
 
 ### 4.5. Authentication Tokens
 
@@ -213,7 +215,9 @@ Rules:
 - Client and Management sessions must remain independent.
 - Access-token authentication is centralized at the API Gateway.
 
-Token expiration durations, rotation behavior, logout scope, and revocation policies must be finalized during authentication implementation.
+Access tokens expire after 15 minutes. Refresh tokens expire after seven days,
+with a new seven-day lifetime on rotation. Logout revokes the presented refresh
+token. A previously issued access token remains valid until its own expiration.
 
 A dedicated access-token blacklist is not part of the current baseline.
 
@@ -234,6 +238,7 @@ Supported OTP purposes:
 | CHANGE_PASSWORD | Password change verification |
 | CHANGE_PHONE | Phone number change verification |
 | CHANGE_EMAIL | Email address change verification |
+| LOGIN | Second factor after password verification |
 
 OTP rules:
 
@@ -247,7 +252,9 @@ OTP rules:
 
 Registration OTP challenges may exist before an Account is created.
 
-OTP expiration, resend intervals, attempt limits, and challenge handling must be finalized before implementation.
+Registration and login SMS challenges expire after five minutes and permit five
+verification attempts. Sends are limited to one per minute and five per hour
+per target. See the [Auth Service OTP lifecycle](auth-service.md#otp).
 
 ### 4.7. Password Recovery
 

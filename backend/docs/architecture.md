@@ -114,6 +114,10 @@ Auth Service communicates with User Service when authentication workflows requir
 
 Auth Service must not directly access the User database.
 
+Phase 03.1.2 implements the [internal Core Authentication API](auth-service.md).
+Auth Service uses Twilio Programmable Messaging for SMS and owns OTP state.
+Gateway token verification and public cookie forwarding remain Phase 04 work.
+
 ### 4.2. User Service
 
 Owns:
@@ -126,6 +130,10 @@ Owns:
 - Profile images.
 
 Authentication credentials and account roles belong to Auth Service.
+
+The [User Service contract](user-service.md) defines the Phase 03.1.1 internal
+profile, avatar, and service-to-service APIs. Management profile reads remain
+disabled until Auth Service can establish the customer scope.
 
 ### 4.3. Product Service
 
