@@ -1,0 +1,46 @@
+import { AppError, createInternalClient, phoneSchema, REQUEST_ID_HEADER } from "@fruit-management/shared";
+import { z } from "zod";
+import { env } from "../config/env";
+
+const client = createInternalClient({
+    baseURL: env.USER_SERVICE_URL,
+    internalApiKey: env.INTERNAL_API_KEY,
+    timeout: env.INTERNAL_HTTP_TIMEOUT_MS,
+});
+const userResponse = z.object({
+    success: z.literal(true),
+    data: z.object({
+        id: z.uuid(), displayName: z.string(), phone: phoneSchema,
+        email: z.string().nullable(), address: z.string().nullable(), image: z.string().nullable(),
+    }),
+});
+const usersPath = "/internal/service/users";
+
+function parseUser(data: unknown, id: string) {
+    const parsed = userResponse.safeParse(data);
+    if (!parsed.success || parsed.data.data.id !== id) {
+        throw new AppError(502, "BAD_GATEWAY", "User Service returned an invalid profile");
+    }
+    return parsed.data.data;
+}
+
+function requestOptions(requestId?: string) {
+    return { headers: { [REQUEST_ID_HEADER]: requestId }, maxContentLength: 8192 };
+}
+
+export async function findUser(id: string, requestId?: string) {
+    try {
+        const response = await client.get<unknown>(usersPath + "/" + id, requestOptions(requestId));
+        return parseUser(response.data, id);
+    } catch (error) {
+        if (error instanceof AppError && error.statusCode === 404 && error.errorCode === "UPSTREAM_HTTP_ERROR") {
+            return null;
+        }
+        throw error;
+    }
+}
+
+export async function createUser(user: { id: string; displayName: string; phone: string }, requestId?: string) {
+    const response = await client.post<unknown>(usersPath, user, requestOptions(requestId));
+    return parseUser(response.data, user.id);
+}

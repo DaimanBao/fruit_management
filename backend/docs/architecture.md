@@ -114,6 +114,10 @@ Auth Service communicates with User Service when authentication workflows requir
 
 Auth Service must not directly access the User database.
 
+Phase 03.1.2 implements the [internal Core Authentication API](auth-service.md).
+Auth Service uses Twilio Programmable Messaging for SMS and owns OTP state.
+Gateway token verification and public cookie forwarding remain Phase 04 work.
+
 ### 4.2. User Service
 
 Owns:

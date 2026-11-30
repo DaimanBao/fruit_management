@@ -5,6 +5,7 @@ export { createDatabaseHealthHandler } from "./health";
 export { INTERNAL_API_KEY_HEADER, requireInternalApiKey } from "./internal-auth";
 export { createInternalClient } from "./internal-client";
 export { createLogger } from "./logger";
+export { displayNameSchema, phoneSchema, trimmedProfileText } from "./profile-validation";
 export { createRequestIdMiddleware, REQUEST_ID_HEADER } from "./request-id";
 export { sendError, sendPaginated, sendSuccess } from "./response";
 export type { ErrorResponse, PaginatedResponse, Pagination, SuccessResponse } from "./response";
