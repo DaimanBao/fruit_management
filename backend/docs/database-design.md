@@ -298,6 +298,7 @@ Supported purposes:
 - `CHANGE_PASSWORD`
 - `CHANGE_PHONE`
 - `CHANGE_EMAIL`
+- `LOGIN`
 
 OTP verification must consider the intended target, purpose, account context, expiration, usage state, and attempt limits.
 

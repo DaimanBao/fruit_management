@@ -31,6 +31,7 @@ enum OtpPurpose {
   CHANGE_PASSWORD
   CHANGE_PHONE
   CHANGE_EMAIL
+  LOGIN
 }
 
 enum OAuthProvider {
@@ -40,8 +41,8 @@ enum OAuthProvider {
 model Account {
   id           String    @id @default(uuid()) @db.Uuid
   userId       String    @unique @db.Uuid
-  username     String    @unique @db.VarChar(50)
-  passwordHash String    @db.VarChar(255)
+  username     String?   @unique @db.VarChar(50)
+  passwordHash String?   @db.VarChar(255)
   role         Role      @default(CUSTOMER)
   isActive     Boolean   @default(true)
   createdAt    DateTime  @default(now())

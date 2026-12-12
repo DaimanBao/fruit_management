@@ -479,7 +479,8 @@ Common query parameters:
 
 The page number starts at 1.
 
-The exact default and maximum page sizes must be finalized before implementing paginated endpoints.
+Default and maximum page sizes are defined by each endpoint. The
+[User Service contract](user-service.md) defines a default of 20 and a maximum of 100.
 
 ### 8.2. Paginated Response
 
@@ -763,13 +764,21 @@ Business services must validate internal authentication before processing applic
 
 The internal authentication header is `x-internal-api-key`. A missing, duplicate,
 malformed, or invalid key returns HTTP 401 with `INVALID_INTERNAL_API_KEY` in the
-standard error envelope. Trusted identity header names remain to be finalized.
+standard error envelope.
 
 ### 12.5. Trusted Headers
 
 The API Gateway must remove untrusted client-supplied internal authentication and identity headers.
 
 Trusted user context must be derived from successfully authenticated credentials.
+
+Identity is carried by one `x-user-id` (UUID) and one `x-user-role`
+(`CUSTOMER`, `STAFF`, or `ADMIN`). The receiver must validate the internal key
+before accepting either header. Missing, invalid, repeated, or comma-joined
+identity values on identity-required routes return `401 INVALID_USER_CONTEXT`.
+A valid identity with an unauthorized role returns `403 FORBIDDEN`.
+`x-request-id` is used for request correlation. See the
+[User Service contract](user-service.md) for its route-specific rules.
 
 Frontend clients must not be allowed to impersonate another user or assign their own authorization role through request headers.
 
