@@ -49,7 +49,7 @@ export const userService = {
         return toUserResponse(user);
     },
 
-    updateProfile: (id: string, fields: ProfileUpdateInput) => updateProfileFields(id, fields),
+    updateProfile: updateProfileFields,
     updateVerifiedPhone: (id: string, phone: string) => updateProfileFields(id, { phone }),
     updateVerifiedEmail: (id: string, email: string) => updateProfileFields(id, { email }),
     removeEmail: (id: string) => updateProfileFields(id, { email: null }),

@@ -8,7 +8,12 @@ const positiveInteger = z.string().regex(/^[0-9]+$/).transform(Number).pipe(z.in
 
 export const userIdParams = z.strictObject({ id: userId });
 export const userByEmailQuery = z.strictObject({ email });
-export const createUserBody = z.strictObject({ id: userId, displayName: displayNameSchema, phone: phoneSchema });
+export const createUserBody = z.strictObject({
+    id: userId,
+    displayName: displayNameSchema,
+    phone: phoneSchema.nullable().optional(),
+    email: email.nullable().optional(),
+});
 export const profileUpdateBody = z.strictObject({
     displayName: displayNameSchema.optional(),
     address: address.optional(),

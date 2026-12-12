@@ -1,10 +1,11 @@
 import { AppError } from "@fruit-management/shared";
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { sendEmailOtp } from "../clients/smtp.client";
 import { sendSmsOtp } from "../clients/twilio.client";
 import { env } from "../config/env";
 import { logger } from "../config/logger";
 import prisma from "../config/prisma";
-import type { OtpVerification, Prisma } from "../generated/prisma/client";
+import type { OtpChannel, OtpVerification, Prisma } from "../generated/prisma/client";
 import type { OtpInput } from "../validators/auth.validator";
 import type { SessionType } from "./session-policy";
 
@@ -14,9 +15,9 @@ const sendsPerHour = 5;
 const maxAttempts = 5;
 const pendingPrefix = "pending:";
 
-type OtpBinding = { target: string } & (
+type OtpBinding = { target: string; channel?: OtpChannel } & (
     { purpose: "REGISTER"; accountId: null; sessionType?: never } |
-    { purpose: "LOGIN"; accountId: string; sessionType: SessionType }
+    { purpose: "LOGIN" | "RESET_PASSWORD" | "CHANGE_PHONE" | "CHANGE_EMAIL"; accountId: string; sessionType: SessionType }
 );
 
 export function generateOtp(): string {
@@ -29,8 +30,8 @@ function codeHash(id: string, binding: OtpBinding, code: string): string {
         .digest("hex");
 }
 
-async function lockTarget(transaction: Prisma.TransactionClient, target: string): Promise<void> {
-    await transaction.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"sms-otp:" + target}, 0))`;
+async function lockTarget(transaction: Prisma.TransactionClient, channel: OtpChannel, target: string): Promise<void> {
+    await transaction.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${channel.toLowerCase() + "-otp:" + target}, 0))`;
 }
 
 export class OtpRateLimitError extends AppError {
@@ -52,10 +53,10 @@ export async function issueOtp(binding: OtpBinding, requestId?: string) {
     const code = generateOtp();
     const hash = codeHash(id, binding, code);
     const { accountId, target, purpose } = binding;
-    const channel = "SMS";
+    const channel: OtpChannel = binding.channel ?? "SMS";
 
     const reservation = await prisma.$transaction(async (transaction) => {
-        await lockTarget(transaction, target);
+        await lockTarget(transaction, channel, target);
         const now = new Date();
         const sends = await transaction.otpVerification.findMany({
             where: { target, channel, createdAt: { gt: new Date(now.getTime() - 3_600_000) } },
@@ -81,9 +82,9 @@ export async function issueOtp(binding: OtpBinding, requestId?: string) {
     });
 
     try {
-        await sendSmsOtp(target, code);
+        await (channel === "EMAIL" ? sendEmailOtp(target, code) : sendSmsOtp(target, code));
         await prisma.$transaction(async (transaction) => {
-            await lockTarget(transaction, target);
+            await lockTarget(transaction, channel, target);
             const now = new Date();
             const scope = { accountId, target, purpose, channel } as const;
             const newerIssued = await transaction.otpVerification.findFirst({
@@ -130,7 +131,8 @@ function attemptsExceeded(): AppError {
 export async function consumeOtp(
     transaction: Prisma.TransactionClient, challenge: OtpVerification | null, binding: OtpBinding, input: OtpInput,
 ): Promise<AppError | undefined> {
-    if (!challenge || challenge.channel !== "SMS" || challenge.purpose !== binding.purpose ||
+    const channel: OtpChannel = binding.channel ?? "SMS";
+    if (!challenge || challenge.channel !== channel || challenge.purpose !== binding.purpose ||
         challenge.accountId !== binding.accountId || challenge.target !== binding.target) {
         return invalidOtp();
     }

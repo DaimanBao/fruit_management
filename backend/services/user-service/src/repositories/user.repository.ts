@@ -6,7 +6,7 @@ type UserUpdate = Partial<Pick<Prisma.UserCreateInput, "displayName" | "address"
 
 export const userRepository = {
     create: (input: CreateUserInput) => prisma.user.create({
-        data: { ...input, email: null, address: null, image: null },
+        data: { ...input, phone: input.phone ?? null, email: input.email ?? null, address: null, image: null },
     }),
     findById: (id: string) => prisma.user.findUnique({ where: { id } }),
     findByEmail: (email: string) => prisma.user.findUnique({ where: { email } }),

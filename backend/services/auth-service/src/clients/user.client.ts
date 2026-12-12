@@ -10,7 +10,7 @@ const client = createInternalClient({
 const userResponse = z.object({
     success: z.literal(true),
     data: z.object({
-        id: z.uuid(), displayName: z.string(), phone: phoneSchema,
+        id: z.uuid(), displayName: z.string(), phone: phoneSchema.nullable(),
         email: z.string().nullable(), address: z.string().nullable(), image: z.string().nullable(),
     }),
 });
@@ -40,7 +40,44 @@ export async function findUser(id: string, requestId?: string) {
     }
 }
 
-export async function createUser(user: { id: string; displayName: string; phone: string }, requestId?: string) {
+export async function createUser(
+    user: { id: string; displayName: string; phone?: string | null; email?: string | null },
+    requestId?: string,
+) {
     const response = await client.post<unknown>(usersPath, user, requestOptions(requestId));
     return parseUser(response.data, user.id);
+}
+
+export async function findUserByEmail(email: string, requestId?: string) {
+    try {
+        const response = await client.get<unknown>(usersPath + "/by-email", {
+            ...requestOptions(requestId),
+            params: { email },
+        });
+        const parsed = userResponse.safeParse(response.data);
+        if (!parsed.success) {
+            throw new AppError(502, "BAD_GATEWAY", "User Service returned an invalid profile");
+        }
+        return parsed.data.data;
+    } catch (error) {
+        if (error instanceof AppError && error.statusCode === 404 && error.errorCode === "UPSTREAM_HTTP_ERROR") {
+            return null;
+        }
+        throw error;
+    }
+}
+
+export async function updateUserPhone(id: string, phone: string, requestId?: string) {
+    const response = await client.patch<unknown>(`${usersPath}/${id}/phone`, { phone }, requestOptions(requestId));
+    return parseUser(response.data, id);
+}
+
+export async function updateUserEmail(id: string, email: string, requestId?: string) {
+    const response = await client.patch<unknown>(`${usersPath}/${id}/email`, { email }, requestOptions(requestId));
+    return parseUser(response.data, id);
+}
+
+export async function removeUserEmail(id: string, requestId?: string) {
+    const response = await client.delete<unknown>(`${usersPath}/${id}/email`, requestOptions(requestId));
+    return parseUser(response.data, id);
 }

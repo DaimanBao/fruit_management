@@ -4,7 +4,7 @@ export interface UserResponse {
     id: string;
     displayName: string;
     email: string | null;
-    phone: string;
+    phone: string | null;
     address: string | null;
     image: string | null;
     createdAt: string;

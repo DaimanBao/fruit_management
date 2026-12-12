@@ -33,17 +33,14 @@ class BoundedMemoryStore extends MemoryStore {
     }
 }
 
-function tooManyRequests(): AppError {
-    return new AppError(429, "RATE_LIMIT_EXCEEDED", "Too many requests");
-}
-
 function limiter(options: Partial<Options>) {
     return rateLimit({
         store: new BoundedMemoryStore(),
         standardHeaders: "draft-7",
         legacyHeaders: false,
         keyGenerator: (request) => ipKeyGenerator(request.socket.remoteAddress ?? "unknown"),
-        handler: (_request, _response, next) => next(tooManyRequests()),
+        handler: (_request, _response, next) =>
+            next(new AppError(429, "RATE_LIMIT_EXCEEDED", "Too many requests")),
         ...options,
     });
 }

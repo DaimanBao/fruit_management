@@ -25,8 +25,13 @@ export function authController(sessionType: SessionType) {
             const credentials = response.locals.authCredentials;
             if (!credentials) throw new Error("Missing validated credentials");
             try {
-                const challenge = await login(credentials, sessionType, response.locals.requestId);
-                sendSuccess(response, "Verification code requested", challenge);
+                const result = await login(credentials, sessionType, response.locals.requestId);
+                if ("token" in result) {
+                    setRefreshCookie(response, sessionType, result.token);
+                    sendSuccess(response, "Login completed", result.data);
+                    return;
+                }
+                sendSuccess(response, "Verification code requested", result);
             } catch (error) {
                 response.locals.passwordFailed = error instanceof AppError && error.errorCode === "INVALID_CREDENTIALS";
                 throw error;
