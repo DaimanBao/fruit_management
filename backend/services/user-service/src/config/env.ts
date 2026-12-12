@@ -14,6 +14,7 @@ const userEnvironmentSchema = serverEnvironmentSchema.extend({
     ...internalCommunicationSchema.shape,
     PORT: serverEnvironmentSchema.shape.PORT.prefault("3002"),
     DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/, hostname: /.+/ }),
+    AUTH_SERVICE_URL: z.url({ protocol: /^https?$/, hostname: /.+/ }).prefault("http://localhost:3001"),
     CLOUDINARY_CLOUD_NAME: optionalCredential(z.string().regex(/^[a-z0-9_-]+$/)),
     CLOUDINARY_API_KEY: optionalCredential(z.string().regex(/^\d+$/)),
     CLOUDINARY_API_SECRET: optionalCredential(z.string().regex(/^[!-~]+$/)),

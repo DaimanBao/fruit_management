@@ -1,7 +1,8 @@
 import { AppError, getTrustedUserContext, sendSuccess } from "@fruit-management/shared";
 import type { Request, Response } from "express";
+import { getCustomerUserIds } from "../clients/auth.client";
 import { avatarService } from "../services/avatar.service";
-import { userService } from "../services/user.service";
+import { userNotFound, userService } from "../services/user.service";
 import {
     createUserBody, emptyWriteBody, profileUpdateBody, userByEmailQuery, userIdParams, userListQuery, verifiedEmailBody,
     verifiedPhoneBody,
@@ -33,14 +34,17 @@ export const userController = {
         sendSuccess(response, "Avatar removed", user);
     },
 
-    listForManagement(request: Request) {
-        userListQuery.parse(request.query);
-        throw customerScopeUnavailable();
+    async listForManagement(request: Request, response: Response) {
+        const query = userListQuery.parse(request.query);
+        const customerIds = await getCustomerUserIds(response.locals.requestId);
+        sendSuccess(response, "Customers retrieved", await userService.listCustomers(customerIds, query));
     },
 
-    getForManagement(request: Request) {
-        userIdParams.parse(request.params);
-        throw customerScopeUnavailable();
+    async getForManagement(request: Request, response: Response) {
+        const { id } = userIdParams.parse(request.params);
+        const customerIds = await getCustomerUserIds(response.locals.requestId);
+        if (!customerIds.includes(id)) throw userNotFound();
+        sendSuccess(response, "Customer retrieved", await userService.getById(id));
     },
 
     async create(request: Request, response: Response) {
@@ -76,8 +80,3 @@ export const userController = {
         sendSuccess(response, "User email removed", await userService.removeEmail(id));
     },
 };
-
-function customerScopeUnavailable(): AppError {
-    // The caller's role does not prove which profiles belong to customers.
-    return new AppError(403, "FORBIDDEN", "Customer profile scope is unavailable");
-}

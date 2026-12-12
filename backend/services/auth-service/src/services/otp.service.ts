@@ -1,23 +1,21 @@
 import { AppError } from "@fruit-management/shared";
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { sendEmailOtp } from "../clients/smtp.client";
-import { sendSmsOtp } from "../clients/twilio.client";
 import { env } from "../config/env";
 import { logger } from "../config/logger";
 import prisma from "../config/prisma";
-import type { OtpChannel, OtpVerification, Prisma } from "../generated/prisma/client";
+import type { OtpVerification, Prisma } from "../generated/prisma/client";
 import type { OtpInput } from "../validators/auth.validator";
-import type { SessionType } from "./session-policy";
 
 const expiresIn = 300;
 const resendAfter = 60;
 const sendsPerHour = 5;
 const maxAttempts = 5;
-const pendingPrefix = "pending:";
+const channel = "EMAIL" as const;
 
-type OtpBinding = { target: string; channel?: OtpChannel } & (
-    { purpose: "REGISTER"; accountId: null; sessionType?: never } |
-    { purpose: "LOGIN" | "RESET_PASSWORD" | "CHANGE_PHONE" | "CHANGE_EMAIL"; accountId: string; sessionType: SessionType }
+type OtpBinding = { target: string } & (
+    { purpose: "REGISTER"; accountId: null } |
+    { purpose: "RESET_PASSWORD" | "CHANGE_EMAIL"; accountId: string }
 );
 
 export function generateOtp(): string {
@@ -26,12 +24,8 @@ export function generateOtp(): string {
 
 function codeHash(id: string, binding: OtpBinding, code: string): string {
     return createHmac("sha256", env.OTP_HASH_SECRET)
-        .update(JSON.stringify([id, binding.target, binding.purpose, binding.accountId, binding.sessionType ?? null, code]))
+        .update(JSON.stringify([id, binding.target, binding.purpose, binding.accountId, code]))
         .digest("hex");
-}
-
-async function lockTarget(transaction: Prisma.TransactionClient, channel: OtpChannel, target: string): Promise<void> {
-    await transaction.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${channel.toLowerCase() + "-otp:" + target}, 0))`;
 }
 
 export class OtpRateLimitError extends AppError {
@@ -48,66 +42,65 @@ function otpExpired(): AppError {
     return new AppError(400, "OTP_EXPIRED", "Verification code has expired");
 }
 
+function attemptsExceeded(): AppError {
+    return new AppError(429, "OTP_ATTEMPTS_EXCEEDED", "Verification attempt limit exceeded");
+}
+
 export async function issueOtp(binding: OtpBinding, requestId?: string) {
+    const now = new Date();
+    const recentSends = await prisma.otpVerification.findMany({
+        where: { target: binding.target, channel, createdAt: { gt: new Date(now.getTime() - 3_600_000) } },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { createdAt: true },
+        take: sendsPerHour,
+    });
+
+    if (recentSends.length > 0) {
+        const elapsedSeconds = (now.getTime() - recentSends[0].createdAt.getTime()) / 1000;
+        if (elapsedSeconds < resendAfter) {
+            throw new OtpRateLimitError("OTP_RESEND_TOO_SOON", "Wait before requesting another code",
+                Math.ceil(resendAfter - elapsedSeconds));
+        }
+    }
+    if (recentSends.length === sendsPerHour) {
+        const oldestElapsedSeconds = (now.getTime() - recentSends[sendsPerHour - 1].createdAt.getTime()) / 1000;
+        throw new OtpRateLimitError("OTP_RATE_LIMIT_EXCEEDED", "Too many codes requested",
+            Math.ceil(3600 - oldestElapsedSeconds));
+    }
+
     const id = randomUUID();
     const code = generateOtp();
     const hash = codeHash(id, binding, code);
-    const { accountId, target, purpose } = binding;
-    const channel: OtpChannel = binding.channel ?? "SMS";
 
-    const reservation = await prisma.$transaction(async (transaction) => {
-        await lockTarget(transaction, channel, target);
-        const now = new Date();
-        const sends = await transaction.otpVerification.findMany({
-            where: { target, channel, createdAt: { gt: new Date(now.getTime() - 3_600_000) } },
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            select: { createdAt: true },
-            take: sendsPerHour,
+    try {
+        await sendEmailOtp(binding.target, code);
+    } catch (error) {
+        logger.warn({ requestId, challengeId: id }, "OTP email delivery failed");
+        throw error;
+    }
+
+    const issuedAt = new Date();
+    const scope = { accountId: binding.accountId, target: binding.target, purpose: binding.purpose, channel };
+
+    await prisma.$transaction(async (transaction) => {
+        await transaction.otpVerification.updateMany({
+            where: { ...scope, usedAt: null },
+            data: { usedAt: issuedAt },
         });
-        const elapsed = (index: number) => now.getTime() - sends[index].createdAt.getTime();
-        if (sends.length && elapsed(0) < resendAfter * 1000) {
-            throw new OtpRateLimitError("OTP_RESEND_TOO_SOON", "Wait before requesting another code",
-                Math.ceil(resendAfter - elapsed(0) / 1000));
-        }
-        if (sends.length === sendsPerHour) {
-            throw new OtpRateLimitError("OTP_RATE_LIMIT_EXCEEDED", "Too many codes requested",
-                Math.ceil(3600 - elapsed(sendsPerHour - 1) / 1000));
-        }
-        return transaction.otpVerification.create({
+        await transaction.otpVerification.create({
             data: {
-                id, accountId, target, purpose, channel, codeHash: pendingPrefix + hash,
-                createdAt: now, expiresAt: new Date(now.getTime() + expiresIn * 1000),
+                id,
+                accountId: binding.accountId,
+                target: binding.target,
+                purpose: binding.purpose,
+                channel,
+                codeHash: hash,
+                createdAt: issuedAt,
+                expiresAt: new Date(issuedAt.getTime() + expiresIn * 1000),
             },
         });
     });
 
-    try {
-        await (channel === "EMAIL" ? sendEmailOtp(target, code) : sendSmsOtp(target, code));
-        await prisma.$transaction(async (transaction) => {
-            await lockTarget(transaction, channel, target);
-            const now = new Date();
-            const scope = { accountId, target, purpose, channel } as const;
-            const newerIssued = await transaction.otpVerification.findFirst({
-                where: { ...scope, createdAt: { gt: reservation.createdAt }, NOT: { codeHash: { startsWith: pendingPrefix } } },
-                select: { id: true },
-            });
-            if (newerIssued || reservation.expiresAt <= now) throw otpExpired();
-            await transaction.otpVerification.updateMany({
-                where: {
-                    ...scope, id: { not: id }, createdAt: { lte: reservation.createdAt }, usedAt: null,
-                },
-                data: { usedAt: now },
-            });
-            const activated = await transaction.otpVerification.updateMany({
-                where: { id, usedAt: null, codeHash: pendingPrefix + hash },
-                data: { codeHash: hash },
-            });
-            if (activated.count !== 1) throw otpExpired();
-        });
-    } catch (error) {
-        logger.warn({ requestId, challengeId: id }, "OTP delivery or activation was not confirmed");
-        throw error;
-    }
     return { challengeId: id, expiresIn, resendAfter };
 }
 
@@ -123,15 +116,10 @@ export function otpStateError(challenge: OtpVerification): AppError | undefined 
     if (challenge.attempts >= maxAttempts) return attemptsExceeded();
 }
 
-function attemptsExceeded(): AppError {
-    return new AppError(429, "OTP_ATTEMPTS_EXCEEDED", "Verification attempt limit exceeded");
-}
-
 // Return rejected attempts as values so the caller can commit the attempt before sending an HTTP error.
 export async function consumeOtp(
     transaction: Prisma.TransactionClient, challenge: OtpVerification | null, binding: OtpBinding, input: OtpInput,
 ): Promise<AppError | undefined> {
-    const channel: OtpChannel = binding.channel ?? "SMS";
     if (!challenge || challenge.channel !== channel || challenge.purpose !== binding.purpose ||
         challenge.accountId !== binding.accountId || challenge.target !== binding.target) {
         return invalidOtp();

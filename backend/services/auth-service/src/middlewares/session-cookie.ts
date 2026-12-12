@@ -5,8 +5,12 @@ import { sessions, type SessionType } from "../services/session-policy";
 import { isRefreshToken, refreshLifetimeMs } from "../services/token.service";
 
 export const requireCookieOrigin: RequestHandler = (request, _response, next) => {
+    if (env.NODE_ENV !== "production" || !env.CORS_ORIGIN) {
+        next();
+        return;
+    }
     const origins = request.headersDistinct.origin;
-    if (!env.CORS_ORIGIN || origins?.length !== 1 || origins[0] !== env.CORS_ORIGIN) {
+    if (origins?.length !== 1 || origins[0] !== env.CORS_ORIGIN) {
         next(new AppError(403, "FORBIDDEN", "Request origin is not permitted"));
         return;
     }

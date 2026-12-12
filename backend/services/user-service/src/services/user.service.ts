@@ -12,7 +12,7 @@ function isPrismaError(error: unknown, code: string): boolean {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
 }
 
-async function updateProfileFields(id: string, fields: ProfileUpdateInput & { phone?: string; email?: string | null }) {
+async function updateProfileFields(id: string, fields: ProfileUpdateInput & { phone?: string | null; email?: string | null }) {
     try {
         return toUserResponse(await userRepository.update(id, fields));
     } catch (error) {

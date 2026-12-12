@@ -3,7 +3,7 @@ import express from "express";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import prisma from "./config/prisma";
-import { authRoutes } from "./routes/auth.routes";
+import { authRoutes, internalAuthRoutes } from "./routes/auth.routes";
 
 const app = express();
 
@@ -21,6 +21,7 @@ app.use(express.json());
 app.get("/health", createDatabaseHealthHandler("Auth Service", () => prisma.$queryRaw`SELECT 1`, logger));
 app.use("/internal/client/auth", authRoutes("CLIENT"));
 app.use("/internal/management/auth", authRoutes("MANAGEMENT"));
+app.use("/internal/service", internalAuthRoutes());
 
 app.use(notFoundHandler);
 app.use(createErrorHandler(logger));

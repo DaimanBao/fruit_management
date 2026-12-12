@@ -16,8 +16,11 @@ export const createUserBody = z.strictObject({
 });
 export const profileUpdateBody = z.strictObject({
     displayName: displayNameSchema.optional(),
+    phone: phoneSchema.nullable().optional(),
     address: address.optional(),
-}).refine((profile) => profile.displayName !== undefined || profile.address !== undefined);
+}).refine(
+    (profile) => profile.displayName !== undefined || profile.phone !== undefined || profile.address !== undefined,
+);
 export const verifiedPhoneBody = z.strictObject({ phone: phoneSchema });
 export const verifiedEmailBody = z.strictObject({ email });
 export const emptyWriteBody = z.strictObject({}).optional();
