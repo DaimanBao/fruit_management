@@ -431,6 +431,7 @@ export const productService = {
             originId: supplierProduct.originId,
             sku: supplierProduct.sku,
             description: supplierProduct.description,
+            costPrice: supplierProduct.costPrice,
             price: supplierProduct.price,
             isActive: supplierProduct.isActive,
             product: {
