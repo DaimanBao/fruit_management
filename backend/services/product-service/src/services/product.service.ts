@@ -1,4 +1,4 @@
-import { AppError } from "@fruit-management/shared";
+import { AppError, createPagination, hasPrismaErrorCode } from "@fruit-management/shared";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "../generated/prisma/client";
 import { productRepository, type SupplierProductDetails } from "../repositories/product.repository";
@@ -24,15 +24,11 @@ import type {
 
 const DEFAULT_MAX_STOCK = 1000;
 
-function isPrismaError(error: unknown, code: string): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-}
-
 async function withUniqueConflict<T>(operation: () => Promise<T>, resource: string): Promise<T> {
     try {
         return await operation();
     } catch (error) {
-        if (isPrismaError(error, "P2002")) {
+        if (hasPrismaErrorCode(error, "P2002")) {
             throw new AppError(409, "DUPLICATE_RESOURCE", `${resource} already exists`);
         }
         throw error;
@@ -47,7 +43,7 @@ async function withExistingRecord<T>(
     try {
         return await withUniqueConflict(operation, resource);
     } catch (error) {
-        if (isPrismaError(error, "P2025")) throw missingResource(resource, errorCode);
+        if (hasPrismaErrorCode(error, "P2025")) throw missingResource(resource, errorCode);
         throw error;
     }
 }
@@ -216,12 +212,7 @@ export const productService = {
             .map(toClientProduct);
         return {
             items,
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 
@@ -328,12 +319,7 @@ export const productService = {
     listSupplierProducts: (query: SupplierProductListQuery) =>
         productRepository.findManagementSupplierProducts(query).then(({ items, totalItems }) => ({
             items,
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         })),
     getSupplierProduct: async (id: string) => {
         const supplierProduct = await productRepository.findSupplierProductById(id);

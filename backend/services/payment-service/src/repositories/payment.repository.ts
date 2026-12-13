@@ -1,3 +1,4 @@
+import { createPagination } from "@fruit-management/shared";
 import { Prisma } from "../generated/prisma/client";
 import type { PaymentListQuery } from "../validators/payment.validator";
 import prisma from "../config/prisma";
@@ -110,12 +111,7 @@ export const paymentRepository = {
 
         return {
             payments,
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 

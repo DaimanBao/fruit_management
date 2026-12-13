@@ -1,4 +1,4 @@
-import { AppError } from "@fruit-management/shared";
+import { AppError, hasPrismaErrorCode } from "@fruit-management/shared";
 import { createHash } from "node:crypto";
 import { Prisma } from "../generated/prisma/client";
 import { assertOrderBelongsToUser } from "../clients/order.client";
@@ -393,13 +393,9 @@ async function withUniqueConflictHandling<Result>(operation: () => Promise<Resul
     try {
         return await operation();
     } catch (error) {
-        if (isUniqueConstraintError(error)) {
+        if (hasPrismaErrorCode(error, "P2002")) {
             throw new AppError(409, "PAYMENT_TRANSACTION_CONFLICT", "Payment transaction conflicts with an existing operation");
         }
         throw error;
     }
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-    return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
