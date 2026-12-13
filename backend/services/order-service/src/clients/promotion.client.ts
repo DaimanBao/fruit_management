@@ -25,7 +25,17 @@ const calculationSchema = z.object({
     finalMerchandiseAmount: numericValue,
 });
 
-const emptyResponseSchema = z.null();
+const voucherReservationSchema = z.object({
+    id: z.uuid(),
+    voucherId: z.uuid(),
+    userId: z.uuid(),
+    orderId: z.uuid(),
+    discountAmount: numericValue,
+    status: z.literal("ACTIVE"),
+});
+const voucherReleaseSchema = z.object({
+    releasedCount: z.number().int().nonnegative(),
+});
 
 export type PromotionCalculation = z.infer<typeof calculationSchema>;
 
@@ -48,7 +58,7 @@ export const promotionClientApi = {
             input,
             { headers: { "x-request-id": requestId } },
         );
-        parseInternalData(response.data, z.unknown());
+        parseInternalData(response.data, voucherReservationSchema);
     },
 
     async releaseVoucher(orderId: string, voucherId: string | undefined, requestId: string): Promise<void> {
@@ -57,6 +67,6 @@ export const promotionClientApi = {
             { orderId, ...(voucherId ? { voucherId } : {}) },
             { headers: { "x-request-id": requestId } },
         );
-        parseInternalData(response.data, z.unknown());
+        parseInternalData(response.data, voucherReleaseSchema);
     },
 };

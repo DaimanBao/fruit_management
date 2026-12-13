@@ -17,8 +17,10 @@ export const paymentRepository = {
     },
 
     async lockOrder(transaction: Prisma.TransactionClient, orderId: string): Promise<void> {
-        await transaction.$queryRaw(
-            Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${orderId})::bigint)`,
+        await transaction.$queryRaw<{ locked: boolean }[]>(
+            Prisma.sql`
+                SELECT TRUE AS "locked"
+                FROM (SELECT pg_advisory_xact_lock(hashtext(${orderId})::bigint)) AS "advisory_lock"`,
         );
     },
 

@@ -111,8 +111,10 @@ export const promotionRepository = {
             orderBy: [{ startAt: "asc" }, { id: "asc" }],
         });
     },
-    lockProductDiscountCampaigns(transaction: Transaction) {
-        return transaction.$queryRaw`SELECT pg_advisory_xact_lock(7351928401::bigint)`;
+    async lockProductDiscountCampaigns(transaction: Transaction): Promise<void> {
+        await transaction.$queryRaw<{ locked: boolean }[]>`
+            SELECT TRUE AS "locked"
+            FROM (SELECT pg_advisory_xact_lock(7351928401::bigint)) AS "advisory_lock"`;
     },
     findProductDiscountInTransaction(transaction: Transaction, id: string) {
         return transaction.productDiscount.findUnique({ where: { id }, include: productDiscountInclude });
@@ -226,9 +228,10 @@ export const promotionRepository = {
         return transaction.$queryRaw<{ id: string }[]>`
             SELECT "id" FROM "Voucher" WHERE "id" = ${voucherId}::uuid FOR UPDATE`;
     },
-    lockVoucherReservationForOrder(transaction: Transaction, orderId: string) {
-        return transaction.$queryRaw`
-            SELECT pg_advisory_xact_lock(hashtextextended(${orderId}, 731))`;
+    async lockVoucherReservationForOrder(transaction: Transaction, orderId: string): Promise<void> {
+        await transaction.$queryRaw<{ locked: boolean }[]>`
+            SELECT TRUE AS "locked"
+            FROM (SELECT pg_advisory_xact_lock(hashtextextended(${orderId}, 731))) AS "advisory_lock"`;
     },
     findVoucherInTransaction(transaction: Transaction, voucherId: string) {
         return transaction.voucher.findUnique({ where: { id: voucherId } });
