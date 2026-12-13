@@ -1,6 +1,5 @@
-import { AppError } from "@fruit-management/shared";
+import { AppError, createPagination, hasPrismaErrorCode } from "@fruit-management/shared";
 import { toUserResponse } from "../dtos/user.dto";
-import { Prisma } from "../generated/prisma/client";
 import { userRepository } from "../repositories/user.repository";
 import type { CreateUserInput, ProfileUpdateInput, UserListQuery } from "../validators/user.validator";
 
@@ -8,17 +7,13 @@ export function userNotFound(): AppError {
     return new AppError(404, "USER_NOT_FOUND", "User not found");
 }
 
-function isPrismaError(error: unknown, code: string): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-}
-
 async function updateProfileFields(id: string, fields: ProfileUpdateInput & { phone?: string | null; email?: string | null }) {
     try {
         return toUserResponse(await userRepository.update(id, fields));
     } catch (error) {
-        if (isPrismaError(error, "P2025")) throw userNotFound();
+        if (hasPrismaErrorCode(error, "P2025")) throw userNotFound();
         // These updates cannot change the primary key. Email is the only other unique field.
-        if (typeof fields.email === "string" && isPrismaError(error, "P2002")) {
+        if (typeof fields.email === "string" && hasPrismaErrorCode(error, "P2002")) {
             throw new AppError(409, "EMAIL_ALREADY_EXISTS", "Email is already assigned to another user");
         }
         throw error;
@@ -30,7 +25,7 @@ export const userService = {
         try {
             return toUserResponse(await userRepository.create(input));
         } catch (error) {
-            if (isPrismaError(error, "P2002")) {
+            if (hasPrismaErrorCode(error, "P2002")) {
                 throw new AppError(409, "USER_ALREADY_EXISTS", "User already exists");
             }
             throw error;
@@ -58,12 +53,7 @@ export const userService = {
         const { users, totalItems } = await userRepository.listCustomers(customerIds, query);
         return {
             data: users.map(toUserResponse),
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 };

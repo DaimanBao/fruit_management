@@ -1,4 +1,4 @@
-import { AppError } from "@fruit-management/shared";
+import { AppError, createPagination, hasPrismaErrorCode } from "@fruit-management/shared";
 import { Prisma } from "../generated/prisma/client";
 import { productClient } from "../clients/product.client";
 import {
@@ -19,10 +19,6 @@ import type {
     UpdateVoucherInput,
     VoucherListQuery,
 } from "../validators/promotion.validator";
-
-function isPrismaError(error: unknown, code: string): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-}
 
 function missingResource(resource: string, errorCode: string): AppError {
     return new AppError(404, errorCode, `${resource} not found`);
@@ -56,7 +52,7 @@ async function withDuplicateCodeConflict<T>(operation: () => Promise<T>, resourc
     try {
         return await operation();
     } catch (error) {
-        if (isPrismaError(error, "P2002")) {
+        if (hasPrismaErrorCode(error, "P2002")) {
             throw new AppError(409, "DUPLICATE_CODE", `A ${resource} with this code already exists`);
         }
         throw error;
@@ -337,12 +333,7 @@ export const promotionService = {
 
         return {
             items,
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 
@@ -361,12 +352,7 @@ export const promotionService = {
         const [discounts, totalItems] = await promotionRepository.listProductDiscounts(query);
         return {
             items: discounts.map(toProductDiscountDto),
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 
@@ -536,12 +522,7 @@ export const promotionService = {
                 minOrderAmount: voucher.minOrderAmount.toNumber(),
                 usedCount: usageCounts.get(voucher.id) ?? 0,
             })),
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 

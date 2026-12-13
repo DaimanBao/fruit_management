@@ -1,4 +1,4 @@
-import { AppError } from "@fruit-management/shared";
+import { AppError, createPagination, hasPrismaErrorCode } from "@fruit-management/shared";
 import { randomInt } from "node:crypto";
 import { Prisma, type OrderStatus } from "../generated/prisma/client";
 import type { Prisma as PrismaTypes } from "../generated/prisma/client";
@@ -54,8 +54,7 @@ async function createOrderWithUniqueCode(
                 orderCode: createOrderCode(now),
             });
         } catch (error) {
-            const isUniqueConflict = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
-            if (!isUniqueConflict || attempt === 4) throw error;
+            if (!hasPrismaErrorCode(error, "P2002") || attempt === 4) throw error;
         }
     }
     throw new AppError(503, "SERVICE_UNAVAILABLE", "Could not generate a unique order code");
@@ -431,12 +430,7 @@ export const orderService = {
         const { orders, totalItems } = await orderRepository.listOrders(buildOrderWhere(query, userId), query.page, query.limit);
         return {
             items: orders.map(toOrderListItemDto),
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 
@@ -444,12 +438,7 @@ export const orderService = {
         const { orders, totalItems } = await orderRepository.listOrders(buildOrderWhere(query), query.page, query.limit);
         return {
             items: orders.map(toOrderListItemDto),
-            pagination: {
-                page: query.page,
-                limit: query.limit,
-                totalItems,
-                totalPages: Math.ceil(totalItems / query.limit),
-            },
+            pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
 
