@@ -18,6 +18,7 @@ function fixtureEnvironment() {
         LOG_LEVEL: "silent",
         INTERNAL_API_KEY: randomUUID(),
         INTERNAL_HTTP_TIMEOUT_MS: "5000",
+        JWT_ACCESS_SECRET: "service-health-test-secret-at-least-32",
     };
     for (const name of names) env[`${name.toUpperCase()}_SERVICE_URL`] = "http://127.0.0.1:1";
     return env;
