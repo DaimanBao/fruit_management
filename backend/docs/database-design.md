@@ -92,11 +92,7 @@ Examples:
 | Date and time values | DateTime |
 | Text fields | VarChar with appropriate limits |
 
-Use decimal arithmetic for monetary and quantity calculations.
-
-Avoid floating-point arithmetic where precision is important.
-
-The exact monetary rounding policy must be finalized before implementing financial calculations.
+Use decimal arithmetic for monetary and quantity calculations. Monetary discounts in VND are rounded to the nearest integer (`Math.round`).
 
 ### 4.4. Timestamps
 
@@ -109,17 +105,11 @@ Common timestamp fields include:
 - `usedAt`: Verification usage time.
 - `releasedAt`: Voucher usage release time.
 
-Additional timestamps are used when required by specific business lifecycles.
-
-Not every model requires every timestamp.
-
 ### 4.5. Relationships
 
 Physical foreign keys are permitted only within the same service database.
 
-Cross-service relationships use logical UUID references.
-
-For example, `Account.userId` references `User.id` logically, but no physical foreign key exists between the Auth and User databases.
+Cross-service relationships use logical UUID references. For example, `Account.userId` references `User.id` logically, without a physical foreign key between the Auth and User databases.
 
 The responsible services must validate cross-service relationships through internal APIs.
 
@@ -153,19 +143,11 @@ Other models follow their own lifecycle requirements.
 
 ### 5.3. Deactivation
 
-Deactivation temporarily prevents a record from participating in applicable business operations.
-
-The record remains available for management and future reactivation.
-
-Deactivation does not remove historical relationships.
+Deactivation temporarily prevents a record from participating in applicable business operations. The record remains available for management and future reactivation without removing historical relationships.
 
 ### 5.4. Soft Deletion
 
-Soft deletion preserves the record while marking it as deleted.
-
-Deleted records must be excluded from normal business operations.
-
-Management operations may retrieve deleted records when required for restoration.
+Soft deletion preserves the record while marking it as deleted. Deleted records must be excluded from normal business operations. Management operations may retrieve deleted records when required for restoration.
 
 ### 5.5. Restoration
 
@@ -191,9 +173,7 @@ When a conflicting record already exists:
 | Inactive | Suggest reactivation |
 | Deleted | Suggest restoration |
 
-Do not automatically restore or reactivate a record without the appropriate user action.
-
-Do not introduce partial unique indexes or identifier reuse without approval.
+Do not automatically restore or reactivate a record without the appropriate user action. Do not introduce partial unique indexes or identifier reuse without approval.
 
 ## 6. Auth Database
 
@@ -221,107 +201,36 @@ erDiagram
 
 ### 6.3. Account
 
-Important fields:
+Important fields: `id`, `userId`, `username`, `passwordHash`, `role`, `isActive`, `deletedAt`.
 
-| Field | Purpose |
-|---|---|
-| id | Authentication account identifier |
-| userId | Logical reference to User Service |
-| username | Unique login identifier |
-| passwordHash | Hashed account password |
-| role | Account authorization role |
-| isActive | Account activation state |
-| deletedAt | Account soft deletion timestamp |
-
-Design constraints:
-
-- `username` is unique.
-- `userId` is unique.
+- `username` and `userId` are unique.
 - One authentication account is associated with one user profile.
-- Account identifiers and usernames are immutable under the approved business design.
+- Account identifiers and usernames are immutable.
 - Passwords must never be stored in plaintext.
-- Profile information belongs to User Service.
-
-Supported roles:
-
-- `CUSTOMER`
-- `STAFF`
-- `ADMIN`
-
-Roles are represented by an enum rather than separate role and permission tables.
+- Supported roles: `CUSTOMER`, `STAFF`, `ADMIN`.
 
 ### 6.4. RefreshToken
 
-Important fields:
+Important fields: `accountId`, `tokenHash`, `expiresAt`, `revokedAt`, `createdAt`.
 
-- `accountId`
-- `tokenHash`
-- `expiresAt`
-- `revokedAt`
-- `createdAt`
-
-Design constraints:
-
-- An account may have multiple refresh-token records.
-- `tokenHash` is unique.
-- Refresh tokens must be stored as hashes.
-- Expired or revoked tokens must not be accepted.
-- The physical relationship to Account uses cascading deletion.
-
-Refresh-token rotation, expiration duration, and session management details must follow the approved authentication workflow.
+- An account may have multiple refresh-token records; `tokenHash` is unique.
+- Refresh tokens are stored as SHA-256 hashes; expired or revoked tokens are rejected.
+- Physical relationship to `Account` uses cascading deletion.
 
 ### 6.5. OtpVerification
 
-Important fields:
+Important fields: `accountId`, `target`, `channel`, `purpose`, `codeHash`, `attempts`, `expiresAt`, `usedAt`.
 
-- `accountId`
-- `target`
-- `channel`
-- `purpose`
-- `codeHash`
-- `attempts`
-- `expiresAt`
-- `usedAt`
-
-The account reference is optional because registration verification may occur before an account exists.
-
-Supported channels:
-
-- `EMAIL`
-- `SMS`
-
-Supported purposes:
-
-- `REGISTER`
-- `VERIFY_EMAIL`
-- `RESET_PASSWORD`
-- `CHANGE_PASSWORD`
-- `CHANGE_PHONE`
-- `CHANGE_EMAIL`
-- `LOGIN`
-
-OTP verification must consider the intended target, purpose, account context, expiration, usage state, and attempt limits.
-
-OTP codes must not be stored in plaintext.
+- `accountId` is optional because registration verification occurs before an account exists.
+- Channels: `EMAIL`, `SMS`.
+- Purposes: `REGISTER`, `VERIFY_EMAIL`, `RESET_PASSWORD`, `CHANGE_PASSWORD`, `CHANGE_PHONE`, `CHANGE_EMAIL`, `LOGIN`.
+- OTP codes are stored as HMAC-SHA256 hashes, never in plaintext.
 
 ### 6.6. OAuthAccount
 
-Important fields:
+Important fields: `accountId`, `provider` (`GOOGLE`), `providerAccountId`.
 
-- `accountId`
-- `provider`
-- `providerAccountId`
-
-Currently supported provider:
-
-- `GOOGLE`
-
-Unique constraints:
-
-- `(provider, providerAccountId)`
-- `(accountId, provider)`
-
-These constraints prevent the same external identity from being linked to multiple accounts and prevent multiple associations with the same provider for one account.
+- Unique constraints: `(provider, providerAccountId)` and `(accountId, provider)`.
 
 ## 7. User Database
 
@@ -348,17 +257,9 @@ User Service owns personal information independently of authentication credentia
 | createdAt | Yes | Creation timestamp |
 | updatedAt | Yes | Modification timestamp |
 
-Design decisions:
-
-- `email` is nullable and unique.
-- `phone` is required but is not unique.
-- Phone verification is required during registration.
-- Only verified email addresses are stored.
-- Authentication credentials are not stored in this database.
-- Account roles and account activation status belong to Auth Service.
-- The User model does not use the master-data soft deletion mechanism.
-
-User Service maintains the authoritative profile identifier referenced by other services.
+- `email` is nullable and unique; only verified email addresses are stored.
+- `phone` is required but is not unique across users.
+- `User` does not use the master-data soft deletion mechanism.
 
 ## 8. Product Database
 
@@ -394,163 +295,58 @@ erDiagram
 
 ### 8.3. Category
 
-Represents product classification.
-
-Important fields:
-
-- `name`
-- `isActive`
-- `deletedAt`
-
-The category name is unique.
-
-One category may contain multiple products.
+Important fields: `name` (unique), `isActive`, `deletedAt`. One category may contain multiple products.
 
 ### 8.4. Unit
 
-Represents a product measurement unit.
-
-Important fields:
-
-- `name`
-- `allowDecimal`
-- `isActive`
-- `deletedAt`
-
-The unit name is unique.
-
-`allowDecimal` determines whether fractional product quantities are permitted.
-
-The database quantity type supports decimal values, while the service must enforce the quantity rules associated with each unit.
+Important fields: `name` (unique), `allowDecimal`, `isActive`, `deletedAt`. `allowDecimal` determines whether fractional product quantities are permitted.
 
 ### 8.5. Origin
 
-Represents the origin of a supplier-specific product.
-
-The origin name is unique.
-
-Origin is associated with SupplierProduct rather than the generic Product model because different suppliers may provide products from different origins.
+Important fields: `name` (unique), `isActive`, `deletedAt`. Associated with `SupplierProduct` rather than generic `Product`.
 
 ### 8.6. Supplier
 
 Represents a business supplier.
 
-Important fields:
-
-- `code`
-- `name`
-- `contactName`
-- `phone`
-- `email`
-- `address`
-
-The supplier code is unique and immutable under the approved business design.
-
-Supplier name, phone, and email are not individually unique in the current schema.
+- Important fields: `code`, `name`, `contactName`, `phone`, `email`, `address`, `isActive`, `deletedAt`.
+- `code` is provided upon creation, unique, and strictly immutable afterward.
+- `name`, `phone`, and `email` are not individually unique in the current schema.
 
 ### 8.7. Product
 
 Represents a generic product catalog entry.
 
-Important fields:
-
-- `name`
-- `categoryId`
-- `unitId`
-
-Unique constraint:
-
-`(name, categoryId, unitId)`
-
-Product does not directly store:
-
-- Supplier-specific selling prices.
-- Supplier-specific cost prices.
-- Inventory quantities.
-- Product images.
-- Supplier-specific origin.
-
-These responsibilities belong to SupplierProduct and its related models.
-
-Packaging differences may be represented through product names and units.
-
-A separate product variant system is not part of the current design.
+- Important fields: `name`, `categoryId`, `unitId`, `isActive`, `deletedAt`.
+- Unique constraint: `(name, categoryId, unitId)`.
+- Packaging differences are represented through distinct product names and units rather than a separate variant model.
 
 ### 8.8. SupplierProduct
 
 Represents an actual product offering supplied by a specific supplier.
 
-Important fields:
-
-- `productId`
-- `supplierId`
-- `originId`
-- `sku`
-- `description`
-- `costPrice`
-- `price`
-
-Unique constraints:
-
-- `sku`
-- `(productId, supplierId)`
-
-The same generic product may be supplied by multiple suppliers.
-
-Each supplier-specific offering maintains independent prices, origin, description, images, and inventory.
-
-Customers purchase a specific SupplierProduct rather than a generic Product.
-
-The SKU is immutable under the approved business design.
+- Important fields: `productId`, `supplierId`, `originId`, `sku`, `description`, `costPrice`, `price`, `isActive`, `deletedAt`.
+- Unique constraints: `sku` and `(productId, supplierId)`.
+- `sku` may be optionally provided at creation (auto-generated if omitted) and is strictly immutable afterward.
+- Each offering maintains independent prices, origin, description, images, and inventory. Customers purchase a specific `SupplierProduct`.
 
 ### 8.9. ProductImage
 
-Represents an image associated with SupplierProduct.
+Represents an image associated with `SupplierProduct`.
 
-Important fields:
-
-- `supplierProductId`
-- `imageUrl`
-- `isMain`
-- `createdAt`
-
-A SupplierProduct may have multiple images.
-
-Only one image should be designated as the main image for an offering.
-
-The current Prisma schema does not enforce main-image uniqueness through a database constraint. The service must enforce this rule consistently.
-
-ProductImage records use physical deletion rather than soft deletion.
+- Important fields: `supplierProductId`, `imageUrl`, `isMain`, `createdAt`.
+- Accepts direct `imageUrl` strings in the MVP and uses physical deletion.
+- Service transactions enforce that an available offering has at least one image and exactly one `isMain = true` image. Deleting the current `isMain = true` image automatically promotes the oldest remaining image (`createdAt` ascending) to `isMain = true`.
 
 ### 8.10. Inventory
 
-Represents stock information for a specific SupplierProduct.
+Represents stock information for a specific `SupplierProduct`.
 
-Important fields:
-
-- `supplierProductId`
-- `stock`
-- `minStock`
-- `maxStock`
-
-The `supplierProductId` field is unique.
-
-A SupplierProduct may have zero or one Inventory record.
-
-Inventory is not shared between different suppliers.
-
-Inventory constraints enforced by business logic:
-
-- Stock must not be negative.
-- Minimum stock must not be negative.
-- Maximum stock must be greater than zero.
-- Minimum stock must not exceed maximum stock.
-
-Maximum stock is a management threshold rather than a strict storage limit.
-
-Inventory status is derived from current stock and thresholds instead of being stored as a separate database field.
-
-Inventory records do not use the master-data soft deletion mechanism.
+- Important fields: `supplierProductId` (unique), `stock`, `minStock`, `maxStock`.
+- Automatically initialized when creating a `SupplierProduct` (defaults: `stock = 0`, `minStock = 0`, `maxStock = 1000` if omitted).
+- Constraints: `stock >= 0`, `minStock >= 0`, `maxStock > 0`, `minStock <= maxStock`.
+- `maxStock` is a management warning threshold rather than a strict capacity limit. Inventory status (`Out of stock`, `Low stock`, `Overstock`, `Sufficient stock`) is derived dynamically.
+- Stock restoration runs inside a local transaction without an idempotency key in the MVP; callers must invoke restoration at most once per cancellation/compensation.
 
 ## 9. Order Database
 
@@ -577,137 +373,38 @@ erDiagram
 
 ### 9.3. Cart
 
-Important fields:
-
-- `userId`
-- `createdAt`
-- `updatedAt`
-
-The `userId` field is unique.
-
-Each user may have at most one shopping cart.
-
-The user reference is logical and belongs to User Service.
+Important fields: `userId` (unique), `createdAt`, `updatedAt`. Each user has at most one shopping cart.
 
 ### 9.4. CartItem
 
-Important fields:
+Important fields: `cartId`, `supplierProductId`, `quantity`.
 
-- `cartId`
-- `supplierProductId`
-- `quantity`
-
-Unique constraint:
-
-`(cartId, supplierProductId)`
-
-The same SupplierProduct cannot appear as multiple separate records within one cart.
-
-CartItem stores quantity and product identity rather than permanent price snapshots.
-
-Current prices, promotions, and product availability must be obtained from the responsible services.
-
-CartItem records use physical deletion.
+- Unique constraint: `(cartId, supplierProductId)`.
+- Stores quantity and product identity rather than permanent price snapshots. Uses physical deletion.
 
 ### 9.5. Order
 
-Represents a confirmed order record created through the checkout process, initially using the `PENDING` lifecycle status.
+Important fields: `orderCode` (unique, immutable), `userId`, `customerName`, `customerPhone`, `shippingAddress`, `note`, `status`, `subTotal`, `productDiscountAmount`, `voucherDiscountAmount`, `voucherId`, `voucherCode`, `shippingFee`, `totalAmount`, `cancelReason`, `confirmedAt`, `shippedAt`, `completedAt`, `cancelledAt`.
 
-Important fields:
-
-- `orderCode`
-- `userId`
-- `customerName`
-- `customerPhone`
-- `shippingAddress`
-- `note`
-- `status`
-- `subTotal`
-- `productDiscountAmount`
-- `voucherDiscountAmount`
-- `voucherId`
-- `voucherCode`
-- `shippingFee`
-- `totalAmount`
-- `cancelReason`
-
-The order code is unique and immutable.
-
-Supported order statuses:
-
-- `PENDING`
-- `CONFIRMED`
-- `SHIPPING`
-- `COMPLETED`
-- `CANCELLED`
-
-Lifecycle timestamps:
-
-- `confirmedAt`
-- `shippedAt`
-- `completedAt`
-- `cancelledAt`
-
-Order records do not use soft deletion.
-
-Cancellation is represented by the order lifecycle rather than record deletion.
+- Supported statuses: `PENDING`, `CONFIRMED`, `SHIPPING`, `COMPLETED`, `CANCELLED`.
+- Order records do not use soft deletion.
 
 ### 9.6. OrderItem
 
-Stores the purchased product information as a historical snapshot.
+Stores purchased product information as an immutable historical snapshot: `supplierProductId`, `productId`, `productName`, `supplierId`, `supplierName`, `sku`, `unitName`, `costPrice`, `price`, `quantity`, `discountAmount`, `subTotal`.
 
-Important fields:
-
-| Field | Purpose |
-|---|---|
-| supplierProductId | Original product offering identifier |
-| productId | Original generic product identifier |
-| productName | Product name at purchase time |
-| supplierId | Original supplier identifier |
-| supplierName | Supplier name at purchase time |
-| sku | Product SKU at purchase time |
-| unitName | Measurement unit at purchase time |
-| costPrice | Unit cost at purchase time |
-| price | Original unit selling price |
-| quantity | Purchased quantity |
-| discountAmount | Product discount applied to the line |
-| subTotal | Line amount after product discount |
-
-Unique constraint:
-
-`(orderId, supplierProductId)`
-
-OrderItem records preserve historical purchase information even when the original product, supplier, price, or unit changes.
-
-Existing order snapshots must not be recalculated using current catalog data.
+- Unique constraint: `(orderId, supplierProductId)`.
 
 ### 9.7. Financial Data Structure
 
-The order financial summary follows:
-
 ```text
-Order.subTotal
-    = Sum of original line amounts
-
-Order.productDiscountAmount
-    = Sum of product-level discount amounts
-
-Order.totalAmount
-    = Order.subTotal
-    - Order.productDiscountAmount
-    - Order.voucherDiscountAmount
-    + Order.shippingFee
+OrderItem.subTotal = (OrderItem.price × OrderItem.quantity) - OrderItem.discountAmount
+Order.subTotal = Sum of original line amounts
+Order.productDiscountAmount = Sum of product-level discount amounts
+Order.totalAmount = max(0, Order.subTotal - Order.productDiscountAmount - Order.voucherDiscountAmount) + Order.shippingFee
 ```
 
-For each order item:
-
-```text
-OrderItem.subTotal
-    = OrderItem.price × OrderItem.quantity
-    - OrderItem.discountAmount
-```
-
-Exact rounding and voucher allocation policies remain to be finalized.
+Default `shippingFee` is `0` VND in the MVP.
 
 ## 10. Payment Database
 
@@ -731,84 +428,15 @@ erDiagram
 
 ### 10.3. Payment
 
-Important fields:
+Important fields: `orderId` (unique), `method` (`COD`, `STRIPE`), `status` (`PENDING`, `PAID`, `FAILED`, `CANCELLED`, `REFUND_PENDING`, `REFUNDED`), `amount`, `currency` (default `VND`), `expiresAt`, `paidAt`, `cancelledAt`, `refundedAt`.
 
-- `orderId`
-- `method`
-- `status`
-- `amount`
-- `currency`
-- `expiresAt`
-- `paidAt`
-- `cancelledAt`
-- `refundedAt`
-
-The `orderId` field is unique.
-
-An order may have at most one Payment record.
-
-The order reference is logical and belongs to Order Service.
-
-Supported payment methods:
-
-- `COD`
-- `STRIPE`
-
-Supported payment statuses:
-
-- `PENDING`
-- `PAID`
-- `FAILED`
-- `CANCELLED`
-- `REFUND_PENDING`
-- `REFUNDED`
-
-The default currency is `VND`.
-
-Payment amount represents the amount payable for the associated order.
-
-Payment status is independent of order status.
+- Payment status is independent of order status.
 
 ### 10.4. PaymentTransaction
 
-Important fields:
+Important fields: `paymentId`, `type` (`PAYMENT`, `REFUND`), `status` (`PENDING`, `SUCCESS`, `FAILED`, `CANCELLED`), `amount`, `providerTransactionId` (unique when present), `idempotencyKey` (unique), `failureReason`, `processedBy`, `processedAt`.
 
-- `paymentId`
-- `type`
-- `status`
-- `amount`
-- `providerTransactionId`
-- `idempotencyKey`
-- `failureReason`
-- `processedBy`
-- `processedAt`
-
-Supported transaction types:
-
-- `PAYMENT`
-- `REFUND`
-
-Supported transaction statuses:
-
-- `PENDING`
-- `SUCCESS`
-- `FAILED`
-- `CANCELLED`
-
-Unique constraints:
-
-- `providerTransactionId`, when present.
-- `idempotencyKey`.
-
-One Payment may contain multiple transaction records.
-
-The optional `processedBy` field logically references the responsible user.
-
-Transaction records support payment attempts, provider references, refund processing, and idempotent operations.
-
-Sensitive card information and external provider credentials must not be stored in these models.
-
-Payment and PaymentTransaction records do not use soft deletion.
+- Sensitive card information and provider secrets are never stored.
 
 ## 11. Promotion Database
 
@@ -835,119 +463,28 @@ erDiagram
 
 ### 11.3. ProductDiscount
 
-Important fields:
+Important fields: `code` (unique, immutable), `name`, `description`, `discountPercent`, `applyToAll`, `startAt`, `endAt`, `isActive`, `deletedAt`.
 
-- `code`
-- `name`
-- `description`
-- `discountPercent`
-- `applyToAll`
-- `startAt`
-- `endAt`
-- `isActive`
-- `deletedAt`
-
-The campaign code is unique.
-
-The campaign supports two application scopes:
-
-- All eligible supplier-specific product offerings.
-- Explicitly selected supplier-specific product offerings.
-
-When `applyToAll` is true, explicit ProductDiscountItem records are not required.
-
-When `applyToAll` is false, the campaign must contain at least one selected offering.
-
-Campaign availability is derived from activation state, deletion state, and the configured time range.
-
-The current business design permits only one applicable product discount campaign at a time across the system.
-
-The service must enforce campaign overlap restrictions.
+- At most one active, non-deleted campaign may be active at any given time across the entire system (no overlapping time ranges).
 
 ### 11.4. ProductDiscountItem
 
-Important fields:
-
-- `productDiscountId`
-- `supplierProductId`
-- `createdAt`
-
-Unique constraint:
-
-`(productDiscountId, supplierProductId)`
-
-The supplier-specific product reference is logical and belongs to Product Service.
-
-ProductDiscountItem records use physical deletion when campaign membership changes.
+Important fields: `productDiscountId`, `supplierProductId`, `createdAt`. Unique constraint: `(productDiscountId, supplierProductId)`. Uses physical deletion when campaign membership changes.
 
 ### 11.5. Voucher
 
-Important fields:
+Important fields: `code` (unique, immutable), `name`, `description`, `discountAmount`, `minOrderAmount`, `usageLimit`, `perUserLimit`, `startAt`, `endAt`, `isActive`, `deletedAt`.
 
-- `code`
-- `name`
-- `description`
-- `discountAmount`
-- `minOrderAmount`
-- `usageLimit`
-- `perUserLimit`
-- `startAt`
-- `endAt`
-- `isActive`
-- `deletedAt`
-
-The voucher code is unique and immutable.
-
-Vouchers provide fixed monetary discounts.
-
-The model supports:
-
-- Total usage limits.
-- Per-user usage limits.
-- Minimum order amount requirements.
-- Validity periods.
-- Activation and soft deletion.
-
-Voucher availability is derived from its configuration and usage records.
-
-A separate stored usage counter is not part of the current design.
+- Usage counts are derived dynamically from `ACTIVE` `VoucherUsage` records.
 
 ### 11.6. VoucherUsage
 
-Important fields:
+Important fields: `voucherId`, `userId`, `orderId`, `discountAmount`, `status` (`ACTIVE`, `RELEASED`), `createdAt`, `releasedAt`.
 
-- `voucherId`
-- `userId`
-- `orderId`
-- `discountAmount`
-- `status`
-- `createdAt`
-- `releasedAt`
-
-Supported statuses:
-
-- `ACTIVE`
-- `RELEASED`
-
-Unique constraint:
-
-`(voucherId, orderId)`
-
-`ACTIVE` represents usage that currently consumes voucher availability, including usage associated with completed orders.
-
-`RELEASED` represents usage released following an applicable failure or cancellation.
-
-Usage records are preserved rather than physically deleted.
-
-Voucher usage limits must be enforced safely under concurrent checkout operations.
-
-The current unique constraint prevents duplicate usage of the same voucher for the same order.
-
-The rule allowing only one voucher per order must additionally be enforced by the responsible business services.
+- Unique constraint: `(voucherId, orderId)`.
+- Preserved historically (never physically deleted).
 
 ## 12. Cross-Service Logical Relationships
-
-The following relationships exist logically across service databases.
 
 | Source Field | Referenced Entity |
 |---|---|
@@ -965,218 +502,19 @@ The following relationships exist logically across service databases.
 | VoucherUsage.userId | User.id |
 | VoucherUsage.orderId | Order.id |
 
-These references are not physical foreign keys.
+Cross-service relationships use logical UUIDs validated via internal APIs, with no physical cross-database foreign keys.
 
-Cross-service relationships must be validated through internal APIs and appropriate business workflows.
+## 13. Data Integrity, Concurrency & Migrations
 
-Do not create direct database connections between services to enforce these relationships.
+- **Transactions & Concurrency:** Local database transactions and atomic updates protect stock deduction/restoration, voucher reservation/release, payment/refund transitions, main-image selection, OTP consumption, and refresh-token rotation.
+- **Prisma Migrations:** Each service maintains its own migrations under `prisma/migrations/`. Do not modify approved schemas or generate new schema-changing migrations without explicit `RULE-00` approval. Generated Prisma Client files (`src/generated/prisma/`) must not be committed.
+- **Out-of-Scope Models:** Do not introduce dedicated tables for dynamic RBAC, token blacklists, login history, multiple addresses, product variants, inventory movement/import logs, price/order status history, returns, shipment tracking, webhook event logs, or personalized vouchers without explicit approval.
 
-## 13. Historical Data and Snapshots
-
-Transactional records must preserve relevant historical business information.
-
-Examples include:
-
-- Customer name, phone number, and shipping address stored in Order.
-- Product name, supplier name, SKU, unit, cost price, and selling price stored in OrderItem.
-- Applied product and voucher discounts.
-- Payment amounts and transaction results.
-- Voucher usage discount amounts.
-
-Historical snapshots intentionally duplicate selected information from other business domains.
-
-This duplication preserves transaction accuracy and historical reporting.
-
-Changes to current profile, product, supplier, price, or promotion information must not rewrite historical transaction data.
-
-## 14. Data Integrity and Concurrency
-
-Database constraints and business validation must complement each other.
-
-### 14.1. Database-Level Integrity
-
-The current Prisma schemas define:
-
-- Primary keys.
-- Unique constraints.
-- Local foreign keys.
-- Required and optional fields.
-- Data types.
-- Indexes.
-- Referential actions.
-
-### 14.2. Application-Level Integrity
-
-Business services must enforce rules that are not fully represented by the current database constraints.
-
-Examples include:
-
-- Valid soft deletion state combinations.
-- Non-negative stock.
-- Valid inventory thresholds.
-- Valid product prices and quantities.
-- Main product image uniqueness.
-- Valid order status transitions.
-- Promotion time-range validity.
-- Product discount campaign overlap restrictions.
-- Voucher usage limits.
-- One voucher per order.
-- Cross-service reference validity.
-
-Do not assume that Prisma field definitions alone enforce all business rules.
-
-### 14.3. Concurrent Operations
-
-Pay particular attention to concurrent operations involving:
-
-- Inventory deduction and restoration.
-- Voucher usage reservation and release.
-- Order status transitions.
-- Payment processing.
-- Refund processing.
-- OTP verification.
-- Refresh-token operations.
-
-Use appropriate local database transactions and concurrency controls.
-
-A read followed by an unprotected write must not be assumed to provide concurrency safety.
-
-Cross-service consistency follows the compensating transaction architecture defined in `architecture.md`.
-
-Any additional database structures required for concurrency, idempotency, or recovery must follow the approved change process.
-
-## 15. Indexing Strategy
-
-The existing Prisma schemas define indexes for commonly accessed relationships and business queries.
-
-Examples include:
-
-- Account-related authentication records.
-- OTP target and purpose.
-- Product category and unit references.
-- Supplier and origin references.
-- Order user identifiers and statuses.
-- Order creation and completion timestamps.
-- Payment statuses.
-- Promotion validity periods.
-- Voucher usage lookups.
-
-Use existing indexes appropriately.
-
-Additional indexes should be proposed based on actual query requirements rather than speculative optimization.
-
-Do not add, remove, or modify approved indexes without following RULE-00.
-
-## 16. Database Migrations
-
-Each business service maintains its own Prisma migrations.
-
-Common development commands:
-
-```bash
-npm run db:generate
-npm run db:migrate
-npm run db:studio
-```
-
-To apply existing committed migrations:
-
-```bash
-npx prisma migrate deploy
-```
-
-Migration rules:
-
-- Inspect the current schema and migration history before proposing changes.
-- Do not modify approved schemas without human review and acceptance.
-- Do not create migrations for unapproved schema changes.
-- Review migration SQL and potential data impact.
-- Preserve existing data unless destructive changes are explicitly authorized.
-- Do not rewrite previously applied migrations without approval.
-- Do not execute destructive database reset commands without explicit authorization.
-
-Generated Prisma Client files must not be committed to the repository.
-
-Each service generates its own Prisma Client from its corresponding schema.
-
-## 17. Database Seeding
-
-Development seed data should support consistent testing and demonstration across services.
-
-Seed data may include:
-
-- User profiles and authentication accounts.
-- Product categories, units, and origins.
-- Suppliers and supplier-specific products.
-- Inventory records.
-- Product discount campaigns.
-- Vouchers.
-- Sample orders and payment records where appropriate.
-
-Cross-service seed data must use consistent logical identifiers.
-
-Seed operations must respect data ownership and dependency ordering.
-
-The exact seeding strategy, sample data, and execution workflow remain to be finalized.
-
-## 18. Current Design Scope
-
-The current database design does not include dedicated models for:
-
-- Dynamic roles and permissions.
-- Access-token blacklists.
-- Login history.
-- Multiple saved shipping addresses.
-- Product variants.
-- Inventory movement history.
-- Purchase import history.
-- Product price history.
-- Order status history.
-- Return management.
-- Shipment tracking.
-- Dynamic payment methods.
-- Payment disputes.
-- Dedicated webhook event storage.
-- Personalized vouchers.
-- Promotion configuration history.
-
-These models are intentionally outside the current baseline design.
-
-They may be proposed if justified by actual business or technical requirements.
-
-Do not introduce additional models merely because they are commonly used in larger e-commerce systems.
-
-## 19. Pending Design Decisions
-
-The following details require further clarification during business implementation:
-
-- Monetary rounding rules.
-- Shipping fee calculation.
-- Voucher discount allocation for financial reporting.
-- Zero-value order handling.
-- Inventory operation idempotency.
-- Durable cross-service compensation tracking.
-- Payment webhook deduplication and recovery.
-- OTP expiration and attempt policies.
-- Refresh-token expiration and rotation policies.
-- Supplier duplicate detection.
-- Exact database seeding workflow.
-
-These pending decisions do not authorize independent schema modifications.
-
-## 20. Related Documentation
+## 14. Related Documentation
 
 - `README.MD` — Project overview and development setup.
-- `AGENTS.md` — Development rules and mandatory approval process.
+- `AGENTS.md` — AI development rules and mandatory approval process.
 - `architecture.md` — Service architecture and communication.
-- `business-rules.md` — Business requirements and workflows.
+- `business-rules.md` — Finalized business requirements and MVP rules.
 - `api-conventions.md` — API contracts and standards.
 - `project-conventions.md` — Development conventions.
-
-## Final Principle
-
-Maintain a database design that accurately represents approved business requirements while preserving data integrity, clear ownership, and historical correctness.
-
-Prefer straightforward data models over unnecessary abstractions.
-
-Database improvements are encouraged, but every change to an approved database design requires explicit human review and acceptance.
