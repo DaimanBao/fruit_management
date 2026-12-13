@@ -3,13 +3,21 @@ import cors from "cors";
 import express from "express";
 import { env, serviceHealthEnabled } from "./config/env";
 import { logger } from "./config/logger";
+import { sanitizeClientHeaders } from "./middleware/header-sanitization";
+import { createApiProxyHandler, rejectInternalNamespace } from "./proxy/api-proxy";
 import { createServiceHealthHandler } from "./service-health";
 
 const app = express();
 
 app.use(createRequestIdMiddleware(logger));
-app.use(cors({ origin: env.CORS_ORIGIN, exposedHeaders: [REQUEST_ID_HEADER] }));
-app.use(express.json());
+app.use(sanitizeClientHeaders);
+app.use("/internal", rejectInternalNamespace);
+app.use(cors({
+    origin: env.CORS_ORIGIN,
+    credentials: true,
+    exposedHeaders: [REQUEST_ID_HEADER],
+    preflightContinue: true,
+}));
 
 app.get("/health", (_request, response) => {
     response.status(200).json({ status: "ok", service: "api-gateway" });
@@ -19,6 +27,7 @@ if (serviceHealthEnabled) {
     app.get("/health/services", createServiceHealthHandler());
 }
 
+app.use(createApiProxyHandler());
 app.use(notFoundHandler);
 app.use(createErrorHandler(logger));
 
