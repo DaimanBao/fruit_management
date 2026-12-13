@@ -8,6 +8,7 @@
     "prebuild": "npm --prefix ../../shared run build",
     "build": "tsc",
     "start": "node dist/server.js",
+    "test": "tsx --test tests/payment-state.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"
