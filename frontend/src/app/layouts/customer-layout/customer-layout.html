@@ -1,0 +1,35 @@
+<header class="store-header">
+  <div class="store-header__inner">
+    <a class="store-brand" routerLink="/" aria-label="Fruit Store - Trang chủ"><span>F</span> Fruit Store</a>
+    <nav class="store-nav" aria-label="Điều hướng chính">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Trang chủ</a>
+      <a routerLink="/products" routerLinkActive="active">Sản phẩm</a>
+    </nav>
+    <form class="store-search" (ngSubmit)="onSearch()">
+      <label class="visually-hidden" for="store-search">Tìm sản phẩm</label>
+      <input id="store-search" [(ngModel)]="searchTerm" name="search" type="search" placeholder="Tìm trái cây…">
+      <button type="submit" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+    </form>
+    <a class="store-cart" routerLink="/cart" aria-label="Mở giỏ hàng">
+      <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><span>Giỏ</span><b>{{ cart.count() }}</b>
+    </a>
+    @if (authStore.isAuthenticated()) {
+      <div class="store-account">
+        <a routerLink="/profile">{{ authStore.identity()?.username || 'Tài khoản' }}</a>
+        <button type="button" (click)="logout()">Thoát</button>
+      </div>
+    } @else {
+      <a class="store-login" routerLink="/auth">Đăng nhập</a>
+    }
+  </div>
+</header>
+
+@if (errorMessage()) { <div class="store-error" role="alert">{{ errorMessage() }}</div> }
+<main class="store-main"><router-outlet></router-outlet></main>
+<footer class="store-footer">
+  <div class="store-footer__inner">
+    <div><a class="store-brand" routerLink="/"><span>F</span> Fruit Store</a><p>Trái cây chọn lọc, thông tin rõ ràng, giao tận nhà.</p></div>
+    <div><strong>Khám phá</strong><a routerLink="/products">Tất cả sản phẩm</a><a routerLink="/orders">Đơn hàng của tôi</a></div>
+    <div><strong>Hỗ trợ</strong><span>Hotline: 1900 1234</span><span>support&#64;fruitstore.vn</span></div>
+  </div>
+</footer>

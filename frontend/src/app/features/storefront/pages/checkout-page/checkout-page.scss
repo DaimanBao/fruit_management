@@ -1,0 +1,10 @@
+.checkout-page { max-width: 68rem; margin-inline: auto; }
+.checkout-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(16rem, .8fr); gap: 1.5rem; align-items: start; }
+.checkout-form, .checkout-summary { padding: clamp(1.25rem, 3vw, 2rem); background: #fff; border: 1px solid #dfe8df; border-radius: 1rem; }
+.checkout-form h2, .checkout-summary h2 { margin: 0 0 1.25rem; font-size: 1.25rem; }
+.checkout-form fieldset { display: grid; gap: .75rem; margin: .25rem 0 1rem; padding: 1rem; border: 1px solid #dfe8df; border-radius: .75rem; }
+.checkout-form legend { float: none; width: auto; margin: 0; font-size: 1rem; font-weight: 700; }
+.payment-choice { display: flex; align-items: center; gap: .55rem; }
+.checkout-summary__line { display: flex; justify-content: space-between; gap: 1rem; margin: .75rem 0; }
+.checkout-summary__line strong { white-space: nowrap; }
+@media (max-width: 760px) { .checkout-grid { grid-template-columns: 1fr; } }

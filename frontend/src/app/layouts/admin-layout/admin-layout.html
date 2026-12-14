@@ -1,0 +1,24 @@
+<div class="management-shell">
+  <aside class="management-sidebar">
+    <a class="management-brand" routerLink="/management/dashboard"><span>F</span> Fruit Store</a>
+    <p class="management-sidebar__label">Điều hành</p>
+    <nav>
+      <a routerLink="/management/dashboard" routerLinkActive="active">Tổng quan</a>
+      <a routerLink="/management/catalog" routerLinkActive="active">Danh mục & giá</a>
+      <a routerLink="/management/inventory" routerLinkActive="active">Tồn kho</a>
+      <a routerLink="/management/orders" routerLinkActive="active">Đơn hàng</a>
+      <a routerLink="/management/promotions" routerLinkActive="active">Khuyến mãi</a>
+    </nav>
+    <div class="management-sidebar__footer">
+      <a routerLink="/">Mở cửa hàng</a>
+      <button type="button" (click)="logout()">Đăng xuất</button>
+    </div>
+  </aside>
+  <div class="management-main">
+    <header class="management-topbar">
+      <span>Không gian quản lý</span>
+      <span>{{ authStore.identity()?.username }} · {{ authStore.identity()?.role }}</span>
+    </header>
+    <main class="management-content"><router-outlet></router-outlet></main>
+  </div>
+</div>

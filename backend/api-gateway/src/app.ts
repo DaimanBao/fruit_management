@@ -13,7 +13,8 @@ app.use(createRequestIdMiddleware(logger));
 app.use(sanitizeClientHeaders);
 app.use("/internal", rejectInternalNamespace);
 app.use(cors({
-    origin: env.CORS_ORIGIN,
+    origin: (origin, callback) => callback(null, origin === undefined || env.CORS_ORIGIN.includes(origin)),
+    allowedHeaders: ["Authorization", "Content-Type", "Idempotency-Key", REQUEST_ID_HEADER],
     credentials: true,
     exposedHeaders: [REQUEST_ID_HEADER],
     preflightContinue: true,

@@ -123,6 +123,9 @@ async function loadServiceProxies() {
                         if (typeof request.headers.origin === "string") {
                             proxyRequest.setHeader("origin", request.headers.origin);
                         }
+                        if (typeof request.headers["idempotency-key"] === "string") {
+                            proxyRequest.setHeader("idempotency-key", request.headers["idempotency-key"]);
+                        }
                     });
                     proxyServer.on("error", writeProxyError);
                     proxyServer.on("econnreset", writeProxyError);

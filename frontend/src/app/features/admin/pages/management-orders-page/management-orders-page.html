@@ -1,0 +1,61 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div><p class="eyebrow">Xử lý và theo dõi</p><h1>Đơn hàng</h1></div>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+  <form class="management-filters" (ngSubmit)="loadOrders()">
+    <input class="form-control" name="search" [(ngModel)]="search" placeholder="Mã đơn, tên hoặc số điện thoại">
+    <select class="form-select" name="status" [(ngModel)]="statusFilter">
+      <option value="">Mọi trạng thái</option>
+      @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+    </select>
+    <button class="btn btn-market" type="submit">Lọc đơn</button>
+  </form>
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải đơn hàng…</div>
+  } @else if (!orders().length) {
+    <div class="empty-state"><h2>Không có đơn hàng phù hợp</h2><p>Thay đổi bộ lọc để xem thêm đơn.</p></div>
+  } @else {
+    <div class="management-workspace">
+      <div class="table-responsive management-table">
+        <table class="table align-middle">
+          <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tổng</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody>
+            @for (order of orders(); track order.id) {
+              <tr [class.table-active]="selectedOrder()?.id === order.id">
+                <td>{{ order.orderCode }}<small class="d-block text-secondary">{{ order.createdAt | date:'dd/MM HH:mm' }}</small></td>
+                <td>{{ order.customerName }}<small class="d-block text-secondary">{{ order.customerPhone }}</small></td>
+                <td>{{ order.totalAmount | number:'1.0-0' }} đ</td>
+                <td><span class="status-pill" [attr.data-status]="order.status">{{ order.status }}</span></td>
+                <td><button class="btn btn-sm btn-outline-success" [disabled]="isOpeningOrder()" type="button" (click)="openOrder(order)">Mở</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (selectedOrder(); as selectedOrder) {
+        <aside class="order-action-panel">
+          <p class="eyebrow">{{ selectedOrder.orderCode }}</p>
+          <h2>{{ selectedOrder.customerName }}</h2>
+          <p>{{ selectedOrder.customerPhone }}<br>{{ selectedOrder.shippingAddress }}</p>
+          <p class="order-action-panel__total">{{ selectedOrder.totalAmount | number:'1.0-0' }} đ</p>
+          <p>Thanh toán: {{ selectedOrder.payment?.method ?? 'Đang tải' }} · {{ selectedOrder.payment?.status ?? '—' }}</p>
+          @if (selectedOrder.status === 'PENDING') {
+              <button class="btn btn-market w-100 mb-2" [disabled]="isWorking()" type="button" (click)="confirmOrder()">Xác nhận đơn</button>
+              <button class="btn btn-outline-danger w-100" [disabled]="isWorking()" type="button" (click)="cancelOrder()">Hủy đơn</button>
+          }
+          @if (selectedOrder.status === 'CONFIRMED') {
+            <button class="btn btn-market w-100" [disabled]="isWorking()" type="button" (click)="shipOrder()">Chuyển sang giao hàng</button>
+          }
+          @if (selectedOrder.status === 'SHIPPING' && selectedOrder.payment?.method === 'COD' && selectedOrder.payment?.status !== 'PAID') {
+            <button class="btn btn-market w-100 mb-2" [disabled]="isWorking()" type="button" (click)="confirmCodPayment()">Xác nhận đã thu COD</button>
+          }
+          @if (selectedOrder.status === 'SHIPPING' && selectedOrder.payment?.status === 'PAID') {
+            <button class="btn btn-market w-100" [disabled]="isWorking()" type="button" (click)="completeOrder()">Hoàn tất đơn</button>
+          }
+        </aside>
+      }
+    </div>
+  }
+</section>

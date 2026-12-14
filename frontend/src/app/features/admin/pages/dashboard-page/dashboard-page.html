@@ -1,0 +1,33 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div><p class="eyebrow">Điều hành cửa hàng</p><h1>Tổng quan</h1></div>
+    <a class="btn btn-market" routerLink="/management/orders">Mở danh sách đơn</a>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải chỉ số…</div>
+  } @else {
+    <div class="metric-grid">
+      <article class="metric-panel"><span>Sản phẩm trong danh mục</span><strong>{{ productCount() }}</strong><a routerLink="/management/catalog">Quản lý danh mục</a></article>
+      <article class="metric-panel"><span>Doanh thu đơn hoàn tất</span><strong>{{ revenue() | number:'1.0-0' }} đ</strong><small>Trong tối đa 100 đơn gần nhất</small></article>
+      @for (status of statuses; track status) {
+        <article class="metric-panel metric-panel--compact"><span>{{ status }}</span><strong>{{ countByStatus(status) }}</strong></article>
+      }
+    </div>
+    <section class="management-section">
+      <div class="section-heading"><div><p class="eyebrow">Cần xử lý</p><h2>Đơn mới nhất</h2></div><a class="text-link" routerLink="/management/orders">Tất cả đơn</a></div>
+      @if (orders().length) {
+        <div class="table-responsive management-table">
+          <table class="table align-middle">
+            <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày tạo</th><th>Giá trị</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              @for (order of orders().slice(0, 8); track order.id) {
+                <tr><td>{{ order.orderCode }}</td><td>{{ order.customerName }} · {{ order.customerPhone }}</td><td>{{ order.createdAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ order.totalAmount | number:'1.0-0' }} đ</td><td><span class="status-pill" [attr.data-status]="order.status">{{ order.status }}</span></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else { <div class="empty-state"><p>Chưa có đơn hàng.</p></div> }
+    </section>
+  }
+</section>

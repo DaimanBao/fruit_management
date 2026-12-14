@@ -1,0 +1,87 @@
+@if (product(); as product) {
+  <div class="product-detail-page">
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a routerLink="/" class="text-decoration-none text-success">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a routerLink="/products" class="text-decoration-none text-success">Sản phẩm</a></li>
+        <li class="breadcrumb-item active">{{ product.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="row g-lg-5 g-4 align-items-center">
+      <div class="col-md-6">
+        <div class="product-image-wrapper p-2">
+          <img [src]="product.imageUrl || '/images/fruit-fallback.svg'"
+               (error)="onImageError($event)"
+               class="img-fluid rounded-4 shadow-sm w-100"
+               style="object-fit: cover; max-height: 500px;"
+               [alt]="product.name">
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="ps-lg-4">
+          <div class="badge-origin mb-3">
+            <i class="fa-solid fa-earth-asia me-2"></i> Xuất xứ: {{ product.originName }}
+          </div>
+
+          <h1 class="display-5 fw-bold text-dark mb-2">{{ product.name }}</h1>
+
+          <div class="price-tag fw-bold text-success mb-4">
+            {{ discountedPrice() | number:'1.0-0' }} đ
+            @if (discountPercent()) { <del class="fs-6 text-muted">{{ product.price | number:'1.0-0' }} đ</del> }
+            <small class="fs-6 text-muted">đ / {{ product.unitName }}</small>
+          </div>
+
+          <hr class="my-4 opacity-10">
+
+          <h5 class="fw-bold">Mô tả sản phẩm</h5>
+          <p class="text-secondary lh-lg mb-4">
+            {{ product.description }}
+          </p>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold mb-3">
+              Số lượng đặt hàng: <span class="text-muted small">(Còn {{ product.stock }} {{ product.unitName }})</span>
+            </label>
+            <div class="d-flex align-items-center shadow-sm border rounded-3 p-1" style="width: fit-content;">
+              <button type="button" class="btn btn-light btn-qty" (click)="minus()" aria-label="Giảm số lượng">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+
+              <input [value]="quantity()" class="form-control text-center bg-transparent qty-input" readonly>
+
+              <button type="button" class="btn btn-light btn-qty" (click)="plus()" aria-label="Tăng số lượng">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <button type="button" (click)="addToCart(true)" [disabled]="product.stock === 0 || isAddingToCart()" class="btn btn-success btn-lg w-100 py-3 shadow-sm fw-bold">
+                <i class="fa-solid fa-bolt me-2"></i> {{ isAddingToCart() ? 'ĐANG THÊM…' : 'MUA NGAY' }}
+              </button>
+            </div>
+            <div class="col-sm-6">
+              <button type="button" (click)="addToCart()" [disabled]="product.stock === 0 || isAddingToCart()" class="btn btn-outline-success btn-lg w-100 py-3 shadow-sm fw-bold">
+                <i class="fa-solid fa-cart-plus me-2"></i> {{ isAddingToCart() ? 'ĐANG THÊM…' : 'THÊM GIỎ HÀNG' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-2">
+            <div class="d-flex gap-4 text-muted small">
+              <span><i class="fa-solid fa-truck-fast text-success me-2"></i>Giao hàng nhanh</span>
+              <span><i class="fa-solid fa-shield-halved text-success me-2"></i>Bảo đảm chất lượng</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+} @else if (isLoading()) {
+  <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải sản phẩm…</div>
+} @else {
+  <div class="empty-state"><h1>Không thể mở sản phẩm</h1><p>{{ errorMessage() }}</p><a routerLink="/products">Quay lại danh sách</a></div>
+}

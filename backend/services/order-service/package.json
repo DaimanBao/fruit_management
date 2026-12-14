@@ -7,7 +7,7 @@
     "dev": "tsx watch --tsconfig tsconfig.dev.json --include \"../../shared/src/**/*.ts\" src/server.ts",
     "prebuild": "npm --prefix ../../shared run build",
     "build": "tsc",
-    "test": "tsx --test tests/order-domain.test.ts tests/order-compensation.test.ts",
+    "test": "tsx --test tests/order-domain.test.ts tests/order-compensation.test.ts tests/checkout-idempotency.test.ts",
     "start": "node dist/server.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

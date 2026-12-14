@@ -7,7 +7,11 @@ config({ quiet: true });
 const secret = z.string().regex(/^[!-~]+$/).refine((value) => Buffer.byteLength(value) >= 32);
 const httpUrl = z.url({ protocol: /^https?$/ });
 const isOrigin = (value: string) => URL.parse(value)?.origin === value;
-const optional = (schema: z.ZodType<string>) => z.preprocess((value) => value === "" ? undefined : value, schema.optional());
+const corsOrigins = z.string()
+    .transform((value) => value.split(",").map((origin) => origin.trim()))
+    .pipe(z.array(httpUrl.refine(isOrigin)).min(1));
+const optional = <Value>(schema: z.ZodType<Value>) =>
+    z.preprocess((value) => value === "" ? undefined : value, schema.optional());
 const smtpKeys = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"] as const;
 
 const authEnvironmentSchema = serverEnvironmentSchema.extend({
@@ -27,7 +31,7 @@ const authEnvironmentSchema = serverEnvironmentSchema.extend({
     SMTP_PASSWORD: optional(z.string().min(1)),
     SMTP_FROM: optional(z.email()),
     GOOGLE_CLIENT_ID: optional(z.string().min(1)),
-    CORS_ORIGIN: optional(httpUrl.refine(isOrigin)),
+    CORS_ORIGIN: optional(corsOrigins),
     USER_SERVICE_URL: httpUrl.refine((value) => {
         const url = URL.parse(value);
         return url !== null && !url.username && !url.password && !url.search && !url.hash && url.pathname === "/";

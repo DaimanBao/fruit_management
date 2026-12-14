@@ -1,0 +1,78 @@
+<section class="catalog-page">
+  <header class="catalog-heading">
+    <div>
+      <p class="eyebrow">Quầy trái cây</p>
+      <h1>Sản phẩm theo mùa</h1>
+      <p class="text-secondary">Tìm những mặt hàng tươi ngon đang có sẵn.</p>
+    </div>
+  </header>
+
+  <form class="catalog-filter" (ngSubmit)="applyFilter()">
+    <label class="catalog-search">
+      <span class="visually-hidden">Tìm theo tên hoặc SKU</span>
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input [ngModel]="keyword()" (ngModelChange)="keyword.set($event)" name="keyword" type="search" placeholder="Tên trái cây hoặc mã SKU">
+    </label>
+    <label class="catalog-category">
+      <span class="visually-hidden">Lọc theo danh mục</span>
+      <select [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)" name="categoryId" class="form-select">
+        <option [ngValue]="null">Tất cả danh mục</option>
+        @for (category of categories(); track category.id) {
+          <option [ngValue]="category.id">{{ category.name }}</option>
+        }
+      </select>
+    </label>
+    <button class="btn btn-market" type="submit">Lọc sản phẩm</button>
+    @if (keyword() || categoryId()) {
+      <button class="btn btn-light" type="button" (click)="resetFilter()">Xóa lọc</button>
+    }
+  </form>
+
+  @if (errorMessage()) {
+    <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (cartMessage()) {
+    <div class="alert alert-success" role="status" aria-live="polite">{{ cartMessage() }}</div>
+  }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải danh mục…</div>
+  } @else if (products().length === 0) {
+    <div class="empty-state"><h2>Không tìm thấy sản phẩm phù hợp</h2><p>Thử đổi từ khóa hoặc chọn danh mục khác.</p></div>
+  } @else {
+    <p class="catalog-result-count">{{ pagination().totalItems }} mặt hàng</p>
+    <div class="product-grid">
+      @for (product of products(); track product.id) {
+        <article class="market-product">
+          <a class="market-product__image" [routerLink]="['/products', product.id]">
+            <img [src]="product.imageUrl || '/images/fruit-fallback.svg'"
+                 [alt]="product.name" loading="lazy" (error)="onImageError($event)">
+            <span class="market-product__category">{{ product.categoryName }}</span>
+            @if (discountPercent(product)) { <span class="discount-stamp">−{{ discountPercent(product) }}%</span> }
+          </a>
+          <div class="market-product__body">
+            <p class="market-product__origin">{{ product.originName }}</p>
+            <h2><a [routerLink]="['/products', product.id]">{{ product.name }}</a></h2>
+            <div class="market-product__price">
+              <strong>{{ discountedPrice(product) | number:'1.0-0' }} đ</strong>
+              @if (discountPercent(product)) { <del>{{ product.price | number:'1.0-0' }} đ</del> }
+              <span>/ {{ product.unitName }}</span>
+            </div>
+            <p class="stock-note">{{ product.stock > 0 ? 'Còn ' + product.stock + ' ' + product.unitName : 'Tạm hết hàng' }}</p>
+            <button type="button" class="btn btn-market btn-market--small"
+                    [disabled]="product.stock <= 0 || addingProductIds().has(product.id)"
+                    (click)="addToCart(product)">
+              {{ product.stock <= 0 ? 'Hết hàng' : addingProductIds().has(product.id) ? 'Đang thêm…' : 'Thêm vào giỏ' }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+    @if (pagination().totalPages > 1) {
+      <nav class="pagination-strip" aria-label="Phân trang sản phẩm">
+        <button type="button" class="btn btn-light" [disabled]="pagination().page <= 1" (click)="changePage(pagination().page - 1)">Trước</button>
+        <span>Trang {{ pagination().page }} / {{ pagination().totalPages }}</span>
+        <button type="button" class="btn btn-light" [disabled]="pagination().page >= pagination().totalPages" (click)="changePage(pagination().page + 1)">Sau</button>
+      </nav>
+    }
+  }
+</section>

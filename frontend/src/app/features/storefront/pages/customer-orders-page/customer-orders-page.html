@@ -1,0 +1,36 @@
+<section class="orders-page">
+  <header class="section-heading">
+    <div><p class="eyebrow">Mọi đơn hàng ở một nơi</p><h1>Lịch sử mua hàng</h1></div>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải đơn hàng…</div>
+  } @else if (!customerOrders().length) {
+    <div class="empty-state"><h2>Chưa có đơn hàng nào</h2><p>Đơn đầu tiên của bạn có thể bắt đầu từ những quả đang vào mùa.</p><a class="btn btn-market" routerLink="/products">Xem sản phẩm</a></div>
+  } @else {
+    <div class="table-responsive management-table">
+      <table class="table align-middle">
+        <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Người nhận</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+          @for (order of customerOrders(); track order.id) {
+            <tr>
+              <td class="fw-semibold">{{ order.orderCode }}</td>
+              <td>{{ order.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ order.customerName }}</td>
+              <td>{{ order.totalAmount | number:'1.0-0' }} đ</td>
+              <td><span class="status-pill" [attr.data-status]="order.status">{{ statusName(order.status) }}</span></td>
+              <td><a class="text-link" [routerLink]="['/orders', order.id]">Chi tiết</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pagination().totalPages > 1) {
+      <nav class="pagination-strip" aria-label="Phân trang đơn hàng">
+        <button class="btn btn-light" type="button" [disabled]="pagination().page <= 1" (click)="loadOrders(pagination().page - 1)">Trước</button>
+        <span>{{ pagination().page }} / {{ pagination().totalPages }}</span>
+        <button class="btn btn-light" type="button" [disabled]="pagination().page >= pagination().totalPages" (click)="loadOrders(pagination().page + 1)">Sau</button>
+      </nav>
+    }
+  }
+</section>

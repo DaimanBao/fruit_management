@@ -1,0 +1,11 @@
+.promotion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.promotion-grid h2, .management-section h2 { font-size: 1.2rem; }
+
+@media (max-width: 760px) {
+  .promotion-grid { grid-template-columns: 1fr; }
+}

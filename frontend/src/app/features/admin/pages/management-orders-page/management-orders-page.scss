@@ -1,0 +1,20 @@
+.management-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 1.5rem;
+}
+
+.order-action-panel {
+  align-self: start;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #dfe8df;
+  border-radius: 1rem;
+}
+
+.order-action-panel h2 { font-size: 1.2rem; }
+.order-action-panel__total { color: #24543a; font-size: 1.4rem; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .management-workspace { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,58 @@
+<section class="checkout-page">
+  <header class="section-heading">
+    <div><p class="eyebrow">Bước cuối</p><h1>Thông tin giao hàng</h1></div>
+    <a routerLink="/cart" class="text-link">Quay lại giỏ hàng</a>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang chuẩn bị thanh toán…</div>
+  } @else {
+    <div class="checkout-grid">
+      <form class="checkout-form" (ngSubmit)="placeOrder()">
+        <h2>Người nhận</h2>
+        <label class="form-label">Họ tên
+          <input class="form-control" name="customerName" [ngModel]="form().customerName" (ngModelChange)="updateForm('customerName', $event)" required maxlength="150">
+        </label>
+        <label class="form-label">Số điện thoại
+          <input class="form-control" name="customerPhone" [ngModel]="form().customerPhone" (ngModelChange)="updateForm('customerPhone', $event)" required maxlength="20">
+        </label>
+        <label class="form-label">Địa chỉ nhận hàng
+          <textarea class="form-control" name="shippingAddress" [ngModel]="form().shippingAddress" (ngModelChange)="updateForm('shippingAddress', $event)" rows="3" required maxlength="255"></textarea>
+        </label>
+        <label class="form-label">Ghi chú
+          <textarea class="form-control" name="note" [ngModel]="form().note" (ngModelChange)="updateForm('note', $event)" rows="2" maxlength="500"></textarea>
+        </label>
+        <label class="form-label">Mã ưu đãi
+          <div class="input-group">
+            <select class="form-select" name="voucherCode" [(ngModel)]="voucherCode">
+              <option value="">Không dùng mã</option>
+              @for (voucher of vouchers(); track voucher.id) {
+                <option [value]="voucher.code">{{ voucher.code }} — giảm {{ voucher.discountAmount | number:'1.0-0' }} đ</option>
+              }
+            </select>
+            <button class="btn btn-outline-success" type="button" (click)="previewVoucher()">Kiểm tra</button>
+          </div>
+        </label>
+        <fieldset>
+          <legend>Phương thức thanh toán</legend>
+          <label class="payment-choice"><input type="radio" name="paymentMethod" value="COD" [(ngModel)]="paymentMethod"> Thanh toán khi nhận hàng (COD)</label>
+          <label class="payment-choice"><input type="radio" name="paymentMethod" value="STRIPE" [(ngModel)]="paymentMethod"> Thẻ (mô phỏng thanh toán)</label>
+        </fieldset>
+        <button type="submit" class="btn btn-market w-100" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Đang tạo đơn…' : 'Đặt hàng' }}
+        </button>
+      </form>
+      <aside class="checkout-summary">
+        <h2>Mặt hàng đã chọn</h2>
+        @for (item of selectedItems; track item.id) {
+          <div class="checkout-summary__line">
+            <span>{{ item.product?.productName }} × {{ item.quantity }}</span>
+            <strong>{{ ((item.product?.price ?? 0) * item.quantity) | number:'1.0-0' }} đ</strong>
+          </div>
+        }
+        <hr>
+        <div class="checkout-summary__line"><span>Tạm tính sau ưu đãi</span><strong>{{ total | number:'1.0-0' }} đ</strong></div>
+      </aside>
+    </div>
+  }
+</section>
