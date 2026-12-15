@@ -14,7 +14,7 @@ let app;
 Object.assign(process.env, {
     NODE_ENV: "test",
     PORT: "3000",
-    CORS_ORIGIN: "http://localhost:4200",
+    CORS_ORIGIN: "http://localhost:4200,http://localhost:8080,http://localhost:3000",
     LOG_LEVEL: "silent",
     INTERNAL_API_KEY: internalApiKey,
     INTERNAL_HTTP_TIMEOUT_MS: "250",
@@ -153,6 +153,32 @@ test("proxies public and protected routes with verified context and preserves au
     assert.equal(protectedRequest.headers["x-user-role"], "CUSTOMER");
     assert.equal(protectedRequest.headers["x-internal-api-key"], internalApiKey);
     assert.equal(protectedRequest.headers.authorization, undefined);
+
+    const idempotencyKey = "checkout-demo-key-1";
+    const checkoutResponse = await fetch(`${gatewayUrl}/api/client/orders/checkout`, {
+        method: "POST",
+        headers: {
+            authorization: `Bearer ${customerToken}`,
+            "content-type": "application/json",
+            "idempotency-key": idempotencyKey,
+        },
+        body: JSON.stringify({}),
+    });
+    const checkoutRequest = upstreamRequests.at(-1);
+    assert.equal(checkoutResponse.status, 200);
+    assert.equal(checkoutRequest.headers["idempotency-key"], idempotencyKey);
+
+    const preflightResponse = await fetch(`${gatewayUrl}/api/client/orders/checkout`, {
+        method: "OPTIONS",
+        headers: {
+            origin: "http://localhost:8080",
+            "access-control-request-method": "POST",
+            "access-control-request-headers": "authorization,content-type,idempotency-key",
+        },
+    });
+    assert.equal(preflightResponse.status, 204);
+    assert.equal(preflightResponse.headers.get("access-control-allow-origin"), "http://localhost:8080");
+    assert.match(preflightResponse.headers.get("access-control-allow-headers"), /idempotency-key/i);
 
     const categoryResponse = await fetch(`${gatewayUrl}/api/client/categories`);
     const categoryData = await categoryResponse.json();

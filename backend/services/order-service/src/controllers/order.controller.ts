@@ -7,6 +7,7 @@ import {
     checkoutBody,
     customerCancelOrderBody,
     customerOrderListQuery,
+    idempotencyKeyHeader,
     managementCancelOrderBody,
     managementOrderListQuery,
     orderIdParams,
@@ -15,6 +16,15 @@ import {
 
 function getRequestId(response: Response): string {
     return response.locals.requestId as string;
+}
+
+function getIdempotencyKey(request: Request): string | undefined {
+    const values = request.headersDistinct["idempotency-key"];
+    if (!values) return undefined;
+    if (values.length !== 1) {
+        throw new AppError(400, "VALIDATION_ERROR", "Idempotency-Key must be sent exactly once");
+    }
+    return idempotencyKeyHeader.parse(values[0]);
 }
 
 export const orderController = {
@@ -56,7 +66,12 @@ export const orderController = {
     async checkout(request: Request, response: Response) {
         const { userId } = getTrustedUserContext(response);
         const input = checkoutBody.parse(request.body);
-        const order = await orderService.checkout(userId, input, getRequestId(response));
+        const order = await orderService.checkoutWithIdempotency(
+            userId,
+            input,
+            getRequestId(response),
+            getIdempotencyKey(request),
+        );
         sendSuccess(response, "Order created", order, 201);
     },
 

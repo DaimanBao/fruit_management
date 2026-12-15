@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 const uuid = z.uuid().transform((id) => id.toLowerCase());
+export const idempotencyKeyHeader = z.string()
+    .min(8)
+    .max(128)
+    .regex(/^[A-Za-z0-9._:-]+$/);
 const positiveInteger = z.string().regex(/^[0-9]+$/).transform(Number).pipe(z.int().positive());
 const pageFields = {
     page: positiveInteger.default(1),

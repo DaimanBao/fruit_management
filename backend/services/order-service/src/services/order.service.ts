@@ -10,6 +10,7 @@ import { toOrderDto, toOrderListItemDto } from "../dtos/order.dto";
 import { logger } from "../config/logger";
 import { orderRepository } from "../repositories/order.repository";
 import { executeCheckoutSideEffects } from "./checkout-orchestration";
+import { CheckoutIdempotency } from "./checkout-idempotency";
 import {
     assertOrderPaymentAllowsCompletion,
     assertOrderPaymentAllowsConfirmation,
@@ -157,6 +158,8 @@ async function transitionOrder(
     if (!updatedOrder) throw orderNotFound();
     return updatedOrder;
 }
+
+const checkoutIdempotency = new CheckoutIdempotency<ReturnType<typeof toOrderDto>>();
 
 export const orderService = {
     async getCart(userId: string, requestId: string) {
@@ -424,6 +427,20 @@ export const orderService = {
         }, stockItems, Boolean(voucher));
 
         return toOrderDto(order);
+    },
+
+    async checkoutWithIdempotency(
+        userId: string,
+        input: CheckoutInput,
+        requestId: string,
+        idempotencyKey: string | undefined,
+    ) {
+        if (!idempotencyKey) return this.checkout(userId, input, requestId);
+        return checkoutIdempotency.execute(
+            userId,
+            idempotencyKey,
+            () => this.checkout(userId, input, requestId),
+        );
     },
 
     async listCustomerOrders(userId: string, query: CustomerOrderListQuery) {

@@ -12,10 +12,13 @@ const serviceUrl = upstreamUrl.refine((value) => {
 const jwtSecret = z.string()
     .regex(/^[!-~]+$/)
     .refine((value) => Buffer.byteLength(value) >= 32, "Expected at least 32 bytes");
+const corsOrigins = z.string()
+    .transform((value) => value.split(",").map((origin) => origin.trim()))
+    .pipe(z.array(upstreamUrl.refine((value) => URL.parse(value)?.origin === value, "Expected an HTTP(S) origin")).min(1));
 const gatewayEnvironmentSchema = serverEnvironmentSchema.extend({
     ...internalCommunicationSchema.shape,
     PORT: serverEnvironmentSchema.shape.PORT.prefault("3000"),
-    CORS_ORIGIN: upstreamUrl.refine((value) => URL.parse(value)?.origin === value, "Expected an HTTP(S) origin"),
+    CORS_ORIGIN: corsOrigins,
     JWT_ACCESS_SECRET: jwtSecret,
     JWT_ISSUER: z.string().min(1).default("fruit-management-auth"),
     JWT_AUDIENCE: z.string().min(1).default("fruit-management-api"),

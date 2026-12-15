@@ -1,0 +1,56 @@
+<section class="profile-page">
+  <header class="section-heading">
+    <div><p class="eyebrow">Tài khoản của bạn</p><h1>Hồ sơ cá nhân</h1></div>
+  </header>
+  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải hồ sơ…</div>
+  } @else if (profile(); as profile) {
+    <div class="profile-grid">
+      <section class="profile-card">
+        <h2>Thông tin nhận hàng</h2>
+        <form class="vstack gap-3" (ngSubmit)="saveProfile()">
+          <label class="form-label">Email
+            <input class="form-control" [value]="profile.email ?? ''" readonly>
+          </label>
+          <label class="form-label">Họ tên
+            <input class="form-control" name="displayName" [(ngModel)]="profileForm.displayName" required maxlength="100">
+          </label>
+          <label class="form-label">Số điện thoại
+            <input class="form-control" name="phone" [(ngModel)]="profileForm.phone" maxlength="20">
+          </label>
+          <label class="form-label">Địa chỉ
+            <textarea class="form-control" name="address" [(ngModel)]="profileForm.address" rows="3" maxlength="255"></textarea>
+          </label>
+          <button type="submit" class="btn btn-market" [disabled]="isSaving()">Lưu thông tin</button>
+        </form>
+      </section>
+
+      <section class="profile-card">
+        <h2>Ảnh đại diện</h2>
+        @if (profile.image) { <img class="profile-avatar" [src]="profile.image" alt="Ảnh đại diện"> }
+        <label class="form-label">Chọn ảnh
+          <input class="form-control" type="file" accept="image/*" (change)="updateAvatar($event)">
+        </label>
+        @if (profile.image) {
+          <button type="button" class="btn btn-outline-danger mt-2" [disabled]="isSaving()" (click)="removeAvatar()">Gỡ ảnh</button>
+        }
+        <hr>
+        <h2>Đổi mật khẩu</h2>
+        <form class="vstack gap-3" (ngSubmit)="changePassword()">
+          <label class="form-label">Mật khẩu hiện tại
+            <input class="form-control" name="currentPassword" [(ngModel)]="password.currentPassword" type="password" autocomplete="current-password" required>
+          </label>
+          <label class="form-label">Mật khẩu mới
+            <input class="form-control" name="newPassword" [(ngModel)]="password.newPassword" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <label class="form-label">Nhập lại mật khẩu mới
+            <input class="form-control" name="confirmPassword" [(ngModel)]="password.confirmPassword" type="password" autocomplete="new-password" required>
+          </label>
+          <button type="submit" class="btn btn-outline-success" [disabled]="isSaving()">Cập nhật mật khẩu</button>
+        </form>
+      </section>
+    </div>
+  }
+</section>

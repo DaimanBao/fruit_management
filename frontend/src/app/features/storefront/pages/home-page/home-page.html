@@ -1,0 +1,101 @@
+<section class="market-hero">
+  <div class="market-hero__copy">
+    <p class="eyebrow">Mùa quả ngon đang vào vụ</p>
+    <h1>Chọn quả tươi.<br><span>Gửi vị lành.</span></h1>
+    <p class="market-hero__intro">Nguồn gốc rõ ràng, tuyển chọn mỗi ngày và giao tận cửa nhà bạn.</p>
+    <a class="btn btn-market" routerLink="/products">Khám phá sản phẩm</a>
+  </div>
+  <div class="market-hero__visual">
+    <figure class="market-hero__image">
+      @if (products().length) {
+        <img [src]="products()[0].imageUrl || '/images/fruit-fallback.svg'"
+             [alt]="products()[0].name"
+             (error)="onImageError($event)">
+      } @else {
+        <img src="/images/fruit-fallback.svg" alt="Nông sản tươi được tuyển chọn">
+      }
+      <figcaption class="market-hero__note">Nông sản sạch</figcaption>
+    </figure>
+    <aside class="market-hero__offer">
+      <span class="market-hero__offer-label">Ưu đãi mùa vụ</span>
+      @if (discount(); as activeDiscount) {
+        <strong>{{ activeDiscount.discountPercent }}% <span>giảm giá</span></strong>
+        <p>Áp dụng cho {{ activeDiscount.applyToAll ? 'nhiều mặt hàng' : 'mặt hàng chọn lọc' }}.</p>
+      } @else {
+        <strong>Tươi ngon</strong>
+        <p>Tuyển chọn từ vườn, giao tận nhà.</p>
+      }
+    </aside>
+  </div>
+</section>
+
+@if (errorMessage()) {
+  <div class="alert alert-warning mt-4" role="alert">{{ errorMessage() }}</div>
+}
+@if (cartMessage()) {
+  <div class="alert alert-success mt-3" role="status" aria-live="polite">{{ cartMessage() }}</div>
+}
+
+<section class="market-categories" aria-label="Danh mục trái cây">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Đi chợ theo mùa</p>
+      <h2>Chọn theo sở thích</h2>
+    </div>
+    <a routerLink="/products" class="text-link">Xem tất cả</a>
+  </div>
+  @if (categories().length) {
+    <div class="category-strip">
+      @for (category of categories(); track category.id) {
+        <a class="category-chip" [routerLink]="['/products']" [queryParams]="{ categoryId: category.id }">
+          <span class="category-chip__mark" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>{{ category.name }}
+        </a>
+      }
+    </div>
+  }
+</section>
+
+<section class="market-products" id="san-pham">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Gợi ý hôm nay</p>
+      <h2>Quả ngon vừa về</h2>
+    </div>
+    <a routerLink="/products" class="text-link">Tất cả mặt hàng</a>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải sản phẩm…</div>
+  } @else if (products().length === 0) {
+    <div class="empty-state"><h3>Chưa có mặt hàng đang bán</h3><p>Quay lại sau để xem những sản phẩm mới nhất.</p></div>
+  } @else {
+    <div class="product-grid">
+      @for (product of products(); track product.id) {
+        <article class="market-product">
+          <a class="market-product__image" [routerLink]="['/products', product.id]">
+            @if (product.imageUrl) {
+              <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" (error)="onImageError($event)">
+            } @else {
+              <span class="image-fallback" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>
+            }
+            @if (discountPercent(product)) { <span class="discount-stamp">−{{ discountPercent(product) }}%</span> }
+          </a>
+          <div class="market-product__body">
+            <p class="market-product__origin">{{ product.originName }} · {{ product.categoryName }}</p>
+            <h3><a [routerLink]="['/products', product.id]">{{ product.name }}</a></h3>
+            <div class="market-product__price">
+              <strong>{{ discountedPrice(product) | number:'1.0-0' }} đ</strong>
+              @if (discountPercent(product)) { <del>{{ product.price | number:'1.0-0' }} đ</del> }
+              <span>/ {{ product.unitName }}</span>
+            </div>
+            <button type="button" class="btn btn-market btn-market--small"
+                    [disabled]="addingProductIds().has(product.id)"
+                    (click)="addToCart(product)">
+              {{ addingProductIds().has(product.id) ? 'Đang thêm…' : 'Thêm vào giỏ' }}
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

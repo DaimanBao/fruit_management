@@ -1,0 +1,20 @@
+@if (open()) {
+  <div class="management-drawer-scrim" (click)="dismissBackdrop($event)">
+    <section
+      #panel
+      class="management-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="management-drawer-title"
+      tabindex="-1"
+    >
+      <header class="management-drawer__header">
+        <h2 id="management-drawer-title">{{ title() }}</h2>
+        <button type="button" class="management-drawer__close" aria-label="Đóng biểu mẫu" autofocus (click)="closed.emit()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+      <ng-content />
+    </section>
+  </div>
+}

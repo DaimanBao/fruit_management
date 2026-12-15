@@ -1,0 +1,71 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div><p class="eyebrow">Ưu đãi cửa hàng</p><h1>Khuyến mãi</h1></div>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải chương trình…</div>
+  } @else {
+    <div class="management-section-toolbar">
+      <p>Tạo ưu đãi có thời hạn cho sản phẩm hoặc khách hàng.</p>
+      <div class="management-section-toolbar__actions">
+        <button class="btn btn-outline-success" type="button" (click)="activeForm.set('discount')">Tạo giảm giá</button>
+        <button class="btn btn-market" type="button" (click)="activeForm.set('voucher')">Tạo voucher</button>
+      </div>
+    </div>
+    <app-management-drawer [open]="activeForm() === 'discount'" title="Tạo giảm giá sản phẩm" (closed)="closeForm()">
+      <form class="profile-card vstack gap-3" (ngSubmit)="createDiscount()">
+        <label class="form-label">Mã chương trình<input class="form-control" name="discountCode" [(ngModel)]="discountForm.code" required maxlength="50"></label>
+        <label class="form-label">Tên chương trình<input class="form-control" name="discountName" [(ngModel)]="discountForm.name" required></label>
+        <label class="form-label">Phần trăm giảm<input class="form-control" name="discountPercent" [(ngModel)]="discountForm.discountPercent" type="number" min="0.01" max="100" step="0.01" required></label>
+        <label class="form-check"><input class="form-check-input" name="applyToAll" [(ngModel)]="discountForm.applyToAll" type="checkbox"> Áp dụng cho mọi mặt hàng</label>
+        @if (!discountForm.applyToAll) {
+          <label class="form-label">Mặt hàng
+            <select class="form-select" name="supplierProductId" [(ngModel)]="discountForm.supplierProductId" required>
+              @for (product of supplierProducts(); track product.id) { <option [value]="product.id">{{ product.product.name }} · {{ product.sku }}</option> }
+            </select>
+          </label>
+        }
+        <label class="form-label">Bắt đầu<input class="form-control" name="discountStart" [(ngModel)]="discountForm.startAt" type="datetime-local" required></label>
+        <label class="form-label">Kết thúc<input class="form-control" name="discountEnd" [(ngModel)]="discountForm.endAt" type="datetime-local" required></label>
+        <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang tạo…' : 'Tạo chương trình' }}</button>
+        <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
+      </form>
+    </app-management-drawer>
+    <app-management-drawer [open]="activeForm() === 'voucher'" title="Tạo mã voucher" (closed)="closeForm()">
+      <form class="profile-card vstack gap-3" (ngSubmit)="createVoucher()">
+        <label class="form-label">Mã voucher<input class="form-control" name="voucherCode" [(ngModel)]="voucherForm.code" required maxlength="50"></label>
+        <label class="form-label">Tên hiển thị<input class="form-control" name="voucherName" [(ngModel)]="voucherForm.name" required></label>
+        <div class="row g-2">
+          <label class="form-label col">Số tiền giảm<input class="form-control" name="discountAmount" [(ngModel)]="voucherForm.discountAmount" type="number" min="0.01" step="0.01" required></label>
+          <label class="form-label col">Đơn tối thiểu<input class="form-control" name="minAmount" [(ngModel)]="voucherForm.minOrderAmount" type="number" min="0" step="0.01" required></label>
+        </div>
+        <div class="row g-2">
+          <label class="form-label col">Lượt dùng<input class="form-control" name="usageLimit" [(ngModel)]="voucherForm.usageLimit" type="number" min="1" required></label>
+          <label class="form-label col">Mỗi khách<input class="form-control" name="perUserLimit" [(ngModel)]="voucherForm.perUserLimit" type="number" min="1" required></label>
+        </div>
+        <label class="form-label">Bắt đầu<input class="form-control" name="voucherStart" [(ngModel)]="voucherForm.startAt" type="datetime-local" required></label>
+        <label class="form-label">Kết thúc<input class="form-control" name="voucherEnd" [(ngModel)]="voucherForm.endAt" type="datetime-local" required></label>
+        <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang tạo…' : 'Tạo voucher' }}</button>
+        <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
+      </form>
+    </app-management-drawer>
+    <section class="management-section">
+      <h2>Chương trình giảm giá</h2>
+      <div class="table-responsive management-table"><table class="table align-middle">
+        <thead><tr><th>Tên</th><th>Mã</th><th>Mức giảm</th><th>Thời hạn</th><th>Trạng thái</th></tr></thead>
+        <tbody>@for (discount of discounts(); track discount.id) {
+          <tr><td>{{ discount.name }}</td><td>{{ discount.code }}</td><td>{{ discount.discountPercent }}%</td><td>{{ discount.startAt | date:'dd/MM/yyyy' }} – {{ discount.endAt | date:'dd/MM/yyyy' }}</td><td>{{ discount.isActive ? 'Đang bật' : 'Đã tắt' }}</td></tr>
+        }</tbody>
+      </table></div>
+      <h2 class="mt-4">Mã voucher</h2>
+      <div class="table-responsive management-table"><table class="table align-middle">
+        <thead><tr><th>Mã</th><th>Tên</th><th>Giảm</th><th>Lượt còn</th><th>Thời hạn</th></tr></thead>
+        <tbody>@for (voucher of vouchers(); track voucher.id) {
+          <tr><td class="fw-semibold">{{ voucher.code }}</td><td>{{ voucher.name }}</td><td>{{ voucher.discountAmount | number:'1.0-0' }} đ</td><td>{{ voucher.remainingUses }} / {{ voucher.usageLimit }}</td><td>{{ voucher.endAt | date:'dd/MM/yyyy' }}</td></tr>
+        }</tbody>
+      </table></div>
+    </section>
+  }
+</section>

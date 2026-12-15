@@ -1,0 +1,36 @@
+.order-detail-page {
+  max-width: 68rem;
+  margin-inline: auto;
+}
+
+.order-detail-page > .text-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.order-detail-page .profile-card h2 {
+  margin-bottom: .9rem;
+  font-family: var(--body-font);
+  font-size: 1.1rem;
+}
+
+.order-detail-page .checkout-grid {
+  align-items: start;
+}
+
+.order-detail-page .order-total {
+  color: var(--leaf);
+  font-weight: 700;
+}
+
+.order-detail-heading {
+  padding-block: .35rem 1rem;
+}
+
+@media (max-width: 680px) {
+  .order-detail-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

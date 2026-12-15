@@ -9,6 +9,7 @@ import {
     assertQuantityAllowed,
     calculateOrderAmounts,
 } from "../src/services/order-domain";
+import { idempotencyKeyHeader } from "../src/validators/order.validator";
 
 test("calculates item, product, voucher, and final order amounts", () => {
     const amounts = calculateOrderAmounts([
@@ -66,4 +67,11 @@ test("checks payment state before confirmation and completion", () => {
 test("parses decimal values from internal APIs without treating null as zero", () => {
     assert.equal(numericValue.parse("125.50"), 125.5);
     assert.equal(numericValue.safeParse(null).success, false);
+});
+
+test("accepts only well-formed checkout idempotency keys", () => {
+    assert.equal(idempotencyKeyHeader.safeParse("checkout-key-1").success, true);
+    assert.equal(idempotencyKeyHeader.safeParse("short").success, false);
+    assert.equal(idempotencyKeyHeader.safeParse("invalid key").success, false);
+    assert.equal(idempotencyKeyHeader.safeParse("x".repeat(129)).success, false);
 });

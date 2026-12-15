@@ -1,0 +1,52 @@
+<section class="cart-page">
+  <header class="section-heading">
+    <div><p class="eyebrow">Đã chọn cho bạn</p><h1>Giỏ hàng</h1></div>
+    <a routerLink="/products" class="text-link">Tiếp tục chọn quả</a>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang đồng bộ giỏ hàng…</div>
+  } @else if (!cart.items().length) {
+    <div class="empty-state"><h2>Giỏ đang chờ những món ngon</h2><p>Chọn sản phẩm tươi theo mùa để bắt đầu.</p><a class="btn btn-market" routerLink="/products">Đi chọn trái cây</a></div>
+  } @else {
+    <div class="cart-layout">
+      <div class="cart-lines">
+        <label class="cart-select-all">
+          <input type="checkbox" class="form-check-input" [checked]="allItemsSelected()" (change)="toggleAllItems()">
+          <span>Chọn tất cả</span>
+          <span class="text-secondary">{{ selectedItemIds().size }} / {{ cart.items().length }} mặt hàng</span>
+        </label>
+        @for (item of cart.items(); track item.id) {
+          <article class="cart-line">
+            <input type="checkbox" class="form-check-input" [checked]="isSelected(item.id)" (change)="toggleItem(item.id)" [attr.aria-label]="'Chọn ' + (item.product?.productName ?? 'mặt hàng')">
+            @if (item.product?.imageUrl) {
+              <img class="cart-line__image" [src]="item.product?.imageUrl" [alt]="item.product?.productName">
+            } @else { <div class="cart-line__image image-fallback" aria-hidden="true"><i class="fa-solid fa-leaf"></i></div> }
+            <div class="cart-line__details">
+              <h2>{{ item.product?.productName ?? 'Sản phẩm không còn bán' }}</h2>
+              <p>{{ item.product?.sku }} · {{ item.product?.unitName }}</p>
+              @if (!item.isAvailable) { <span class="text-danger small">Mặt hàng này không còn đủ điều kiện bán.</span> }
+              <strong>{{ (item.product?.price ?? 0) | number:'1.0-0' }} đ / {{ item.product?.unitName }}</strong>
+            </div>
+            <div class="cart-line__quantity">
+              <label class="visually-hidden" [for]="'quantity-' + item.id">Số lượng</label>
+              <input [id]="'quantity-' + item.id" class="form-control" type="number" min="0.001" [step]="item.product?.allowDecimal ? 0.1 : 1" [value]="item.quantity" (change)="onQuantityChange($event, item.id)">
+            </div>
+            <button type="button" class="btn btn-link text-danger" (click)="remove(item.id)" [attr.aria-label]="'Xóa ' + (item.product?.productName ?? 'mặt hàng')">
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+            </button>
+          </article>
+        }
+      </div>
+      <aside class="cart-summary">
+        <p class="eyebrow">Tạm tính đã chọn</p>
+        <h2>{{ selectedTotal() | number:'1.0-0' }} đ</h2>
+        <p class="text-secondary">Chọn mặt hàng muốn đặt. Phí giao hàng sẽ được xác nhận khi xử lý đơn.</p>
+        @if (!selectedItemIds().size) {
+          <p class="cart-summary__hint" role="status">Vui lòng chọn ít nhất 1 sản phẩm để thanh toán</p>
+        }
+        <button type="button" class="btn btn-market w-100" [disabled]="!selectedItemIds().size" (click)="proceedToCheckout()">Tiếp tục thanh toán</button>
+      </aside>
+    </div>
+  }
+</section>
