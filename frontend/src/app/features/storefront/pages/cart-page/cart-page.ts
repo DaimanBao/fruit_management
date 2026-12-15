@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../../../core/services/cart.service';
 import { ClientAuthStore } from '../../../../core/stores/client-auth.store';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
+import { ConfirmService } from '../../../../core/services/confirm.service';
 import { finalize } from 'rxjs';
 
 @Component({
@@ -17,7 +18,14 @@ export class CartPageComponent implements OnInit {
   readonly cart = inject(CartService);
   private readonly auth = inject(ClientAuthStore);
   private readonly router = inject(Router);
+  private readonly confirmations = inject(ConfirmService);
   readonly selectedItemIds = signal<ReadonlySet<string>>(new Set());
+  readonly selectedTotal = computed(() => this.cart.items()
+    .filter((item) => this.selectedItemIds().has(item.id))
+    .reduce((total, item) => total + (item.product?.price ?? 0) * item.quantity, 0));
+  readonly allItemsSelected = computed(() =>
+    this.cart.items().length > 0 && this.cart.items().every((item) => this.selectedItemIds().has(item.id)),
+  );
   readonly errorMessage = signal('');
   readonly isLoading = signal(true);
 
@@ -49,6 +57,14 @@ export class CartPageComponent implements OnInit {
     return this.selectedItemIds().has(itemId);
   }
 
+  toggleAllItems(): void {
+    if (this.allItemsSelected()) {
+      this.selectedItemIds.set(new Set());
+      return;
+    }
+    this.selectedItemIds.set(new Set(this.cart.items().map((item) => item.id)));
+  }
+
   updateQuantity(itemId: string, quantity: number): void {
     if (!Number.isFinite(quantity) || quantity <= 0) return;
     this.cart.update(itemId, quantity).subscribe({
@@ -62,7 +78,16 @@ export class CartPageComponent implements OnInit {
     this.updateQuantity(itemId, Number(input.value));
   }
 
-  remove(itemId: string): void {
+  async remove(itemId: string): Promise<void> {
+    const item = this.cart.items().find((cartItem) => cartItem.id === itemId);
+    const confirmed = await this.confirmations.confirm({
+      title: 'Xóa khỏi giỏ hàng?',
+      message: `Mặt hàng “${item?.product?.productName ?? 'này'}” sẽ được gỡ khỏi giỏ của bạn.`,
+      confirmLabel: 'Xóa mặt hàng',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
     this.cart.remove(itemId).subscribe({
       next: () => this.selectedItemIds.update((ids) => {
         const next = new Set(ids);

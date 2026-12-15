@@ -9,10 +9,10 @@
 .auth-card {
   width: min(100%, 440px);
   padding: clamp(1.4rem, 5vw, 2.25rem);
-  border: 1px solid rgba(30, 70, 32, .1);
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
   background: #fff;
-  box-shadow: 0 1rem 2.8rem rgba(29, 55, 30, .1);
+  box-shadow: 0 1rem 2.8rem rgb(28 45 34 / 8%);
 }
 
 .auth-story { margin-bottom: 1.4rem; }
@@ -26,7 +26,7 @@
   margin-bottom: 1.35rem;
   padding: .3rem;
   border-radius: 2rem;
-  background: #f0f3eb;
+  background: var(--citrus);
 }
 .auth-tabs button {
   min-height: 2.75rem;
@@ -36,7 +36,7 @@
   color: #536459;
   font-weight: 700;
 }
-.auth-tabs button.active { background: white; color: var(--leaf); box-shadow: 0 .15rem .5rem rgba(30, 70, 32, .12); }
+.auth-tabs button.active { background: white; color: var(--leaf); box-shadow: 0 .15rem .5rem rgb(27 67 50 / 12%); }
 .auth-tabs button:focus-visible { outline: 3px solid var(--mango); outline-offset: 2px; }
 .auth-panel .form-control { min-height: 2.9rem; }
 .auth-panel .btn-market { min-height: 3rem; }

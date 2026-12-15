@@ -5,6 +5,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { UserProfile } from '../../../../core/models/api.model';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
+import { ConfirmService } from '../../../../core/services/confirm.service';
 import { finalize } from 'rxjs';
 
 @Component({
@@ -17,6 +18,7 @@ import { finalize } from 'rxjs';
 export class CustomerProfilePageComponent implements OnInit {
   private readonly customers = inject(CustomerService);
   private readonly auth = inject(AuthService);
+  private readonly confirmations = inject(ConfirmService);
 
   readonly profile = signal<UserProfile | null>(null);
   profileForm = { displayName: '', phone: '', address: '' };
@@ -101,7 +103,15 @@ export class CustomerProfilePageComponent implements OnInit {
     });
   }
 
-  removeAvatar(): void {
+  async removeAvatar(): Promise<void> {
+    const confirmed = await this.confirmations.confirm({
+      title: 'Gỡ ảnh đại diện?',
+      message: 'Ảnh hiện tại sẽ bị xóa khỏi hồ sơ của bạn.',
+      confirmLabel: 'Gỡ ảnh',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
     this.isSaving.set(true);
     this.customers.removeAvatar().pipe(
       finalize(() => this.isSaving.set(false)),

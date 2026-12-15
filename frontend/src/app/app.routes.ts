@@ -1,53 +1,118 @@
 import { Routes } from '@angular/router';
 import { clientAuthGuard } from './core/guards/client-auth.guard';
 import { managementAuthGuard } from './core/guards/management-auth.guard';
-import { AdminLayoutComponent } from './layouts/admin-layout/admin-layout';
-import { CustomerLayoutComponent } from './layouts/customer-layout/customer-layout';
-import { CatalogManagePageComponent } from './features/admin/pages/catalog-manage-page/catalog-manage-page';
-import { DashboardPageComponent } from './features/admin/pages/dashboard-page/dashboard-page';
-import { InventoryBatchPageComponent } from './features/admin/pages/inventory-batch-page/inventory-batch-page';
-import { ManagementLoginPageComponent } from './features/admin/pages/management-login-page/management-login-page';
-import { ManagementOrdersPageComponent } from './features/admin/pages/management-orders-page/management-orders-page';
-import { ManagementPromotionsPageComponent } from './features/admin/pages/management-promotions-page/management-promotions-page';
-import { AuthPageComponent } from './features/storefront/pages/auth-page/auth-page';
-import { CartPageComponent } from './features/storefront/pages/cart-page/cart-page';
-import { CheckoutPageComponent } from './features/storefront/pages/checkout-page/checkout-page';
-import { CustomerOrderDetailPageComponent } from './features/storefront/pages/customer-order-detail-page/customer-order-detail-page';
-import { CustomerOrdersPageComponent } from './features/storefront/pages/customer-orders-page/customer-orders-page';
-import { CustomerProfilePageComponent } from './features/storefront/pages/customer-profile-page/customer-profile-page';
-import { HomePageComponent } from './features/storefront/pages/home-page/home-page';
-import { ProductDetailPageComponent } from './features/storefront/pages/product-detail-page/product-detail-page';
-import { ProductListPageComponent } from './features/storefront/pages/product-list-page/product-list-page';
 
 export const routes: Routes = [
-  { path: 'management/login', component: ManagementLoginPageComponent, title: 'Đăng nhập quản lý - Fruit Store' },
+  {
+    path: 'management/login',
+    loadComponent: () => import('./features/admin/pages/management-login-page/management-login-page')
+      .then((module) => module.ManagementLoginPageComponent),
+    title: 'Đăng nhập quản lý - Fruit Store',
+  },
   {
     path: 'management',
-    component: AdminLayoutComponent,
+    loadComponent: () => import('./layouts/admin-layout/admin-layout')
+      .then((module) => module.AdminLayoutComponent),
     canActivate: [managementAuthGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'dashboard', component: DashboardPageComponent, title: 'Tổng quan - Fruit Store' },
-      { path: 'catalog', component: CatalogManagePageComponent, title: 'Danh mục - Fruit Store' },
-      { path: 'inventory', component: InventoryBatchPageComponent, title: 'Tồn kho - Fruit Store' },
-      { path: 'orders', component: ManagementOrdersPageComponent, title: 'Đơn hàng - Fruit Store' },
-      { path: 'promotions', component: ManagementPromotionsPageComponent, title: 'Khuyến mãi - Fruit Store' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/admin/pages/dashboard-page/dashboard-page')
+          .then((module) => module.DashboardPageComponent),
+        title: 'Tổng quan - Fruit Store',
+      },
+      {
+        path: 'catalog',
+        loadComponent: () => import('./features/admin/pages/catalog-manage-page/catalog-manage-page')
+          .then((module) => module.CatalogManagePageComponent),
+        title: 'Danh mục - Fruit Store',
+      },
+      {
+        path: 'inventory',
+        loadComponent: () => import('./features/admin/pages/inventory-batch-page/inventory-batch-page')
+          .then((module) => module.InventoryBatchPageComponent),
+        title: 'Tồn kho - Fruit Store',
+      },
+      {
+        path: 'orders',
+        loadComponent: () => import('./features/admin/pages/management-orders-page/management-orders-page')
+          .then((module) => module.ManagementOrdersPageComponent),
+        title: 'Đơn hàng - Fruit Store',
+      },
+      {
+        path: 'promotions',
+        loadComponent: () => import('./features/admin/pages/management-promotions-page/management-promotions-page')
+          .then((module) => module.ManagementPromotionsPageComponent),
+        title: 'Khuyến mãi - Fruit Store',
+      },
     ],
   },
   {
     path: '',
-    component: CustomerLayoutComponent,
+    loadComponent: () => import('./layouts/customer-layout/customer-layout')
+      .then((module) => module.CustomerLayoutComponent),
     children: [
-      { path: '', component: HomePageComponent, title: 'Trang chủ - Fruit Store' },
-      { path: 'products', component: ProductListPageComponent, title: 'Sản phẩm - Fruit Store' },
-      { path: 'products/:id', component: ProductDetailPageComponent, title: 'Chi tiết sản phẩm - Fruit Store' },
-      { path: 'auth', component: AuthPageComponent, title: 'Đăng nhập - Fruit Store' },
+      {
+        path: '',
+        loadComponent: () => import('./features/storefront/pages/home-page/home-page')
+          .then((module) => module.HomePageComponent),
+        title: 'Trang chủ - Fruit Store',
+      },
+      {
+        path: 'products',
+        loadComponent: () => import('./features/storefront/pages/product-list-page/product-list-page')
+          .then((module) => module.ProductListPageComponent),
+        title: 'Sản phẩm - Fruit Store',
+      },
+      {
+        path: 'products/:id',
+        loadComponent: () => import('./features/storefront/pages/product-detail-page/product-detail-page')
+          .then((module) => module.ProductDetailPageComponent),
+        title: 'Chi tiết sản phẩm - Fruit Store',
+      },
+      {
+        path: 'auth',
+        loadComponent: () => import('./features/storefront/pages/auth-page/auth-page')
+          .then((module) => module.AuthPageComponent),
+        title: 'Đăng nhập - Fruit Store',
+      },
       { path: 'login', pathMatch: 'full', redirectTo: 'auth' },
-      { path: 'cart', component: CartPageComponent, canActivate: [clientAuthGuard], title: 'Giỏ hàng - Fruit Store' },
-      { path: 'checkout', component: CheckoutPageComponent, canActivate: [clientAuthGuard], title: 'Thanh toán - Fruit Store' },
-      { path: 'orders', component: CustomerOrdersPageComponent, canActivate: [clientAuthGuard], title: 'Đơn hàng - Fruit Store' },
-      { path: 'orders/:id', component: CustomerOrderDetailPageComponent, canActivate: [clientAuthGuard], title: 'Chi tiết đơn - Fruit Store' },
-      { path: 'profile', component: CustomerProfilePageComponent, canActivate: [clientAuthGuard], title: 'Hồ sơ cá nhân - Fruit Store' },
+      {
+        path: 'cart',
+        loadComponent: () => import('./features/storefront/pages/cart-page/cart-page')
+          .then((module) => module.CartPageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Giỏ hàng - Fruit Store',
+      },
+      {
+        path: 'checkout',
+        loadComponent: () => import('./features/storefront/pages/checkout-page/checkout-page')
+          .then((module) => module.CheckoutPageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Thanh toán - Fruit Store',
+      },
+      {
+        path: 'orders',
+        loadComponent: () => import('./features/storefront/pages/customer-orders-page/customer-orders-page')
+          .then((module) => module.CustomerOrdersPageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Đơn hàng - Fruit Store',
+      },
+      {
+        path: 'orders/:id',
+        loadComponent: () => import('./features/storefront/pages/customer-order-detail-page/customer-order-detail-page')
+          .then((module) => module.CustomerOrderDetailPageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Chi tiết đơn - Fruit Store',
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/storefront/pages/customer-profile-page/customer-profile-page')
+          .then((module) => module.CustomerProfilePageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Hồ sơ cá nhân - Fruit Store',
+      },
       { path: 'customer/profile', pathMatch: 'full', redirectTo: 'profile' },
       { path: 'customer/orders', pathMatch: 'full', redirectTo: 'orders' },
       { path: 'customer/orders/:id', pathMatch: 'full', redirectTo: 'orders/:id' },

@@ -31,10 +31,10 @@ import { finalize } from 'rxjs';
     </main>
   `,
   styles: [`
-    .management-login { width: min(100% - 2rem, 440px); margin: clamp(2rem, 9vh, 5rem) auto; padding: clamp(1.4rem, 5vw, 2.25rem); background: white; border: 1px solid rgba(30, 70, 32, .1); border-radius: 16px; box-shadow: 0 1rem 2.8rem rgba(29, 55, 30, .1); }
-    .management-login h1 { margin: 1.25rem 0 .4rem; color: #163519; font-size: 1.8rem; }
-    .management-login__brand { color: #1E4620; font-weight: 700; }
-    .management-login__brand span, .management-login > p { color: #536459; font-weight: 400; }
+    .management-login { width: min(100% - 2rem, 440px); margin: clamp(2rem, 9vh, 5rem) auto; padding: clamp(1.4rem, 5vw, 2.25rem); background: white; border: 1px solid var(--line); border-radius: 1.15rem; box-shadow: 0 1rem 2.8rem rgb(28 45 34 / 8%); }
+    .management-login h1 { margin: 1.25rem 0 .4rem; color: var(--leaf-deep); font-size: 1.8rem; }
+    .management-login__brand { color: var(--leaf); font-weight: 700; }
+    .management-login__brand span, .management-login > p { color: var(--muted); font-weight: 400; }
     .management-login .form-label { display: grid; gap: .4rem; }
     .management-login .form-control { min-height: 2.9rem; }
     .management-login .btn-market { width: 100%; min-height: 3rem; }

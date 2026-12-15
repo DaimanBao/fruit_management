@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CartService } from '../../../../core/services/cart.service';
@@ -8,7 +9,7 @@ import { Category, Pagination, ProductDiscount } from '../../../../core/models/a
 import { Fruit } from '../../../../core/models/fruit.model';
 import { ClientAuthStore } from '../../../../core/stores/client-auth.store';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
-import { finalize } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-product-list-page',
@@ -23,6 +24,8 @@ export class ProductListPageComponent implements OnInit {
   private readonly auth = inject(ClientAuthStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchChanges = new Subject<string>();
 
   readonly products = signal<Fruit[]>([]);
   readonly categories = signal<Category[]>([]);
@@ -36,6 +39,12 @@ export class ProductListPageComponent implements OnInit {
   readonly cartMessage = signal('');
 
   ngOnInit(): void {
+    this.searchChanges.pipe(
+      debounceTime(350),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.applyFilter());
+
     this.catalog.getCategories().subscribe({
       next: (categories) => this.categories.set(categories),
       error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
@@ -93,6 +102,11 @@ export class ProductListPageComponent implements OnInit {
         page: null,
       },
     });
+  }
+
+  onKeywordChange(keyword: string): void {
+    this.keyword.set(keyword);
+    this.searchChanges.next(keyword);
   }
 
   resetFilter(): void {

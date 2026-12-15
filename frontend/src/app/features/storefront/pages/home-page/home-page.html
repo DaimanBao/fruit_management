@@ -48,7 +48,7 @@
     <div class="category-strip">
       @for (category of categories(); track category.id) {
         <a class="category-chip" [routerLink]="['/products']" [queryParams]="{ categoryId: category.id }">
-          <span class="category-chip__mark" aria-hidden="true">✳</span>{{ category.name }}
+          <span class="category-chip__mark" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>{{ category.name }}
         </a>
       }
     </div>
@@ -76,7 +76,7 @@
             @if (product.imageUrl) {
               <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" (error)="onImageError($event)">
             } @else {
-              <span class="image-fallback" aria-hidden="true">✳</span>
+              <span class="image-fallback" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>
             }
             @if (discountPercent(product)) { <span class="discount-stamp">−{{ discountPercent(product) }}%</span> }
           </a>

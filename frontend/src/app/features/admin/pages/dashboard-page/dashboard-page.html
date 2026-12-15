@@ -9,9 +9,9 @@
   } @else {
     <div class="metric-grid">
       <article class="metric-panel"><span>Sản phẩm trong danh mục</span><strong>{{ productCount() }}</strong><a routerLink="/management/catalog">Quản lý danh mục</a></article>
-      <article class="metric-panel"><span>Doanh thu đơn hoàn tất</span><strong>{{ revenue() | number:'1.0-0' }} đ</strong><small>Trong tối đa 100 đơn gần nhất</small></article>
+      <article class="metric-panel"><span>Doanh thu đơn hoàn tất</span><strong>{{ revenue() | number:'1.0-0' }} đ</strong><small>Tổng giá trị đơn đã hoàn tất</small></article>
       @for (status of statuses; track status) {
-        <article class="metric-panel metric-panel--compact"><span>{{ status }}</span><strong>{{ countByStatus(status) }}</strong></article>
+        <article class="metric-panel metric-panel--compact"><span>{{ statusName(status) }}</span><strong>{{ countByStatus(status) }}</strong></article>
       }
     </div>
     <section class="management-section">
@@ -22,7 +22,7 @@
             <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Ngày tạo</th><th>Giá trị</th><th>Trạng thái</th></tr></thead>
             <tbody>
               @for (order of orders().slice(0, 8); track order.id) {
-                <tr><td>{{ order.orderCode }}</td><td>{{ order.customerName }} · {{ order.customerPhone }}</td><td>{{ order.createdAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ order.totalAmount | number:'1.0-0' }} đ</td><td><span class="status-pill" [attr.data-status]="order.status">{{ order.status }}</span></td></tr>
+                <tr><td>{{ order.orderCode }}</td><td>{{ order.customerName }} · {{ order.customerPhone }}</td><td>{{ order.createdAt | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ order.totalAmount | number:'1.0-0' }} đ</td><td><span class="status-pill" [attr.data-status]="order.status">{{ statusName(order.status) }}</span></td></tr>
               }
             </tbody>
           </table>

@@ -16,7 +16,7 @@
         <tr>
           <td>{{ product.product.name }}<small class="d-block text-secondary">{{ product.product.unit.name }}</small></td>
           <td>{{ product.sku }}</td><td>{{ product.supplier.name }}</td><td>{{ product.origin.name }}</td>
-          <td><strong>{{ product.inventory?.stock ?? 0 }}</strong></td>
+          <td><strong class="inventory-badge" [class.inventory-badge--low]="(product.inventory?.stock ?? 0) <= (product.inventory?.minStock ?? 0)">{{ product.inventory?.stock ?? 0 }}</strong></td>
           <td><input class="form-control form-control-sm inventory-adjustment" type="number" step="0.001" [name]="'adjust-' + product.id" [(ngModel)]="product.adjustment" [attr.aria-label]="'Điều chỉnh tồn ' + product.sku"></td>
           <td><button class="btn btn-sm btn-market" type="button" (click)="adjustStock(product)">Cập nhật</button></td>
         </tr>

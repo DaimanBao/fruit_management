@@ -11,12 +11,17 @@
   } @else {
     <div class="cart-layout">
       <div class="cart-lines">
+        <label class="cart-select-all">
+          <input type="checkbox" class="form-check-input" [checked]="allItemsSelected()" (change)="toggleAllItems()">
+          <span>Chọn tất cả</span>
+          <span class="text-secondary">{{ selectedItemIds().size }} / {{ cart.items().length }} mặt hàng</span>
+        </label>
         @for (item of cart.items(); track item.id) {
           <article class="cart-line">
             <input type="checkbox" class="form-check-input" [checked]="isSelected(item.id)" (change)="toggleItem(item.id)" [attr.aria-label]="'Chọn ' + (item.product?.productName ?? 'mặt hàng')">
             @if (item.product?.imageUrl) {
               <img class="cart-line__image" [src]="item.product?.imageUrl" [alt]="item.product?.productName">
-            } @else { <div class="cart-line__image image-fallback" aria-hidden="true">✳</div> }
+            } @else { <div class="cart-line__image image-fallback" aria-hidden="true"><i class="fa-solid fa-leaf"></i></div> }
             <div class="cart-line__details">
               <h2>{{ item.product?.productName ?? 'Sản phẩm không còn bán' }}</h2>
               <p>{{ item.product?.sku }} · {{ item.product?.unitName }}</p>
@@ -34,10 +39,13 @@
         }
       </div>
       <aside class="cart-summary">
-        <p class="eyebrow">Tạm tính toàn giỏ</p>
-        <h2>{{ cart.grandTotal() | number:'1.0-0' }} đ</h2>
+        <p class="eyebrow">Tạm tính đã chọn</p>
+        <h2>{{ selectedTotal() | number:'1.0-0' }} đ</h2>
         <p class="text-secondary">Chọn mặt hàng muốn đặt. Phí giao hàng sẽ được xác nhận khi xử lý đơn.</p>
-        <button type="button" class="btn btn-market w-100" (click)="proceedToCheckout()">Tiếp tục thanh toán</button>
+        @if (!selectedItemIds().size) {
+          <p class="cart-summary__hint" role="status">Vui lòng chọn ít nhất 1 sản phẩm để thanh toán</p>
+        }
+        <button type="button" class="btn btn-market w-100" [disabled]="!selectedItemIds().size" (click)="proceedToCheckout()">Tiếp tục thanh toán</button>
       </aside>
     </div>
   }

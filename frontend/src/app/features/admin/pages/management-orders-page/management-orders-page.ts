@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Order, OrderStatus } from '../../../../core/models/api.model';
 import { ManagementApiService } from '../../../../core/services/management-api.service';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
+import { ConfirmService } from '../../../../core/services/confirm.service';
 import { EMPTY, finalize, switchMap, tap } from 'rxjs';
 
 @Component({
@@ -15,6 +16,7 @@ import { EMPTY, finalize, switchMap, tap } from 'rxjs';
 })
 export class ManagementOrdersPageComponent implements OnInit {
   private readonly management = inject(ManagementApiService);
+  private readonly confirmations = inject(ConfirmService);
 
   readonly orders = signal<Order[]>([]);
   readonly selectedOrder = signal<Order | null>(null);
@@ -54,15 +56,37 @@ export class ManagementOrdersPageComponent implements OnInit {
     });
   }
 
+  statusName(status: OrderStatus): string {
+    const labels: Record<OrderStatus, string> = {
+      PENDING: 'Chờ xác nhận',
+      CONFIRMED: 'Đã xác nhận',
+      SHIPPING: 'Đang giao',
+      COMPLETED: 'Hoàn tất',
+      CANCELLED: 'Đã hủy',
+    };
+    return labels[status];
+  }
+
   confirmOrder(): void { this.runOrderAction('confirm'); }
   shipOrder(): void { this.runOrderAction('ship'); }
   completeOrder(): void { this.runOrderAction('complete'); }
   cancelOrder(): void { this.runOrderAction('cancel', 'Cancelled by management'); }
 
-  confirmCodPayment(): void {
+  async confirmCodPayment(): Promise<void> {
     const order = this.selectedOrder();
     if (!order) return;
     this.isWorking.set(true);
+    const confirmed = await this.confirmations.confirm({
+      title: 'Xác nhận đã thu tiền COD?',
+      message: `Xác nhận đã nhận đủ ${order.totalAmount.toLocaleString('vi-VN')} đ cho đơn ${order.orderCode}.`,
+      confirmLabel: 'Đã thu tiền',
+      tone: 'primary',
+    });
+    if (!confirmed) {
+      this.isWorking.set(false);
+      return;
+    }
+
     this.management.paymentForOrder(order.id).pipe(
       switchMap((result) => {
         const payment = result.items.find((item) => item.method === 'COD');
@@ -86,10 +110,41 @@ export class ManagementOrdersPageComponent implements OnInit {
     });
   }
 
-  private runOrderAction(action: 'confirm' | 'ship' | 'complete' | 'cancel', reason?: string): void {
+  private async runOrderAction(action: 'confirm' | 'ship' | 'complete' | 'cancel', reason?: string): Promise<void> {
     const order = this.selectedOrder();
     if (!order) return;
     this.isWorking.set(true);
+    const confirmations = {
+      confirm: {
+        title: 'Xác nhận đơn hàng?',
+        message: `Đơn ${order.orderCode} sẽ được chuyển sang bước chuẩn bị.`,
+        confirmLabel: 'Xác nhận đơn',
+        tone: 'primary' as const,
+      },
+      ship: {
+        title: 'Chuyển đơn sang giao hàng?',
+        message: `Đơn ${order.orderCode} sẽ được đánh dấu đang giao.`,
+        confirmLabel: 'Bắt đầu giao',
+        tone: 'primary' as const,
+      },
+      complete: {
+        title: 'Hoàn tất đơn hàng?',
+        message: `Đơn ${order.orderCode} sẽ được đóng sau khi giao hàng hoàn tất.`,
+        confirmLabel: 'Hoàn tất đơn',
+        tone: 'primary' as const,
+      },
+      cancel: {
+        title: 'Hủy đơn hàng?',
+        message: `Đơn ${order.orderCode} sẽ bị hủy và không thể tiếp tục xử lý.`,
+        confirmLabel: 'Hủy đơn',
+        tone: 'danger' as const,
+      },
+    }[action];
+    if (!await this.confirmations.confirm(confirmations)) {
+      this.isWorking.set(false);
+      return;
+    }
+
     this.management.orderAction(order.id, action, reason).pipe(
       switchMap(() => this.management.getOrder(order.id)),
       tap((updatedOrder) => {

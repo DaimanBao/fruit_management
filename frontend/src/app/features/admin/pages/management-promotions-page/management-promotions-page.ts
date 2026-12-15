@@ -4,24 +4,29 @@ import { FormsModule } from '@angular/forms';
 import { Product, ProductDiscount, Voucher } from '../../../../core/models/api.model';
 import { ManagementApiService } from '../../../../core/services/management-api.service';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
+import { ConfirmService } from '../../../../core/services/confirm.service';
+import { ManagementDrawerComponent } from '../../../../core/components/management-drawer/management-drawer';
 import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-management-promotions-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ManagementDrawerComponent],
   templateUrl: './management-promotions-page.html',
   styleUrl: './management-promotions-page.scss',
 })
 export class ManagementPromotionsPageComponent implements OnInit {
   private readonly management = inject(ManagementApiService);
+  private readonly confirmations = inject(ConfirmService);
 
   readonly discounts = signal<ProductDiscount[]>([]);
   readonly vouchers = signal<Voucher[]>([]);
   readonly supplierProducts = signal<Product[]>([]);
   readonly isLoading = signal(true);
+  readonly isSaving = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
+  readonly activeForm = signal<'discount' | 'voucher' | null>(null);
   discountForm = {
     code: '', name: '', discountPercent: 10, applyToAll: true, supplierProductId: '',
     startAt: '', endAt: '',
@@ -59,7 +64,19 @@ export class ManagementPromotionsPageComponent implements OnInit {
     });
   }
 
-  createDiscount(): void {
+  closeForm(): void {
+    this.activeForm.set(null);
+  }
+
+  async createDiscount(): Promise<void> {
+    if (!await this.confirmations.confirm({
+      title: 'Tạo chương trình giảm giá?',
+      message: `Mức giảm ${this.discountForm.discountPercent}% sẽ áp dụng ${this.discountForm.applyToAll ? 'cho toàn bộ mặt hàng' : 'cho mặt hàng đã chọn'}.`,
+      confirmLabel: 'Tạo chương trình',
+      tone: 'primary',
+    })) return;
+
+    this.isSaving.set(true);
     this.management.createProductDiscount({
       code: this.discountForm.code,
       name: this.discountForm.name,
@@ -68,23 +85,33 @@ export class ManagementPromotionsPageComponent implements OnInit {
       supplierProductIds: this.discountForm.applyToAll ? undefined : [this.discountForm.supplierProductId],
       startAt: new Date(this.discountForm.startAt).toISOString(),
       endAt: new Date(this.discountForm.endAt).toISOString(),
-    }).subscribe({
+    }).pipe(finalize(() => this.isSaving.set(false))).subscribe({
       next: () => {
         this.successMessage.set('Chương trình giảm giá đã được tạo.');
+        this.closeForm();
         this.loadPromotions();
       },
       error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
     });
   }
 
-  createVoucher(): void {
+  async createVoucher(): Promise<void> {
+    if (!await this.confirmations.confirm({
+      title: 'Tạo mã voucher?',
+      message: `Mã ${this.voucherForm.code || 'mới'} sẽ được tạo với mức giảm ${this.voucherForm.discountAmount.toLocaleString('vi-VN')} đ.`,
+      confirmLabel: 'Tạo voucher',
+      tone: 'primary',
+    })) return;
+
+    this.isSaving.set(true);
     this.management.createVoucher({
       ...this.voucherForm,
       startAt: new Date(this.voucherForm.startAt).toISOString(),
       endAt: new Date(this.voucherForm.endAt).toISOString(),
-    }).subscribe({
+    }).pipe(finalize(() => this.isSaving.set(false))).subscribe({
       next: () => {
         this.successMessage.set('Mã ưu đãi đã được tạo.');
+        this.closeForm();
         this.loadPromotions();
       },
       error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),

@@ -27,7 +27,7 @@
                 <td>{{ order.orderCode }}<small class="d-block text-secondary">{{ order.createdAt | date:'dd/MM HH:mm' }}</small></td>
                 <td>{{ order.customerName }}<small class="d-block text-secondary">{{ order.customerPhone }}</small></td>
                 <td>{{ order.totalAmount | number:'1.0-0' }} đ</td>
-                <td><span class="status-pill" [attr.data-status]="order.status">{{ order.status }}</span></td>
+                <td><span class="status-pill" [attr.data-status]="order.status">{{ statusName(order.status) }}</span></td>
                 <td><button class="btn btn-sm btn-outline-success" [disabled]="isOpeningOrder()" type="button" (click)="openOrder(order)">Mở</button></td>
               </tr>
             }

@@ -11,7 +11,7 @@
     <label class="catalog-search">
       <span class="visually-hidden">Tìm theo tên hoặc SKU</span>
       <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input [ngModel]="keyword()" (ngModelChange)="keyword.set($event)" name="keyword" type="search" placeholder="Tên trái cây hoặc mã SKU">
+      <input [ngModel]="keyword()" (ngModelChange)="onKeywordChange($event)" name="keyword" type="search" placeholder="Tên trái cây hoặc mã SKU">
     </label>
     <label class="catalog-category">
       <span class="visually-hidden">Lọc theo danh mục</span>
@@ -22,7 +22,7 @@
         }
       </select>
     </label>
-    <button class="btn btn-market" type="submit">Lọc sản phẩm</button>
+    <button class="btn btn-market" type="submit">Tìm sản phẩm</button>
     @if (keyword() || categoryId()) {
       <button class="btn btn-light" type="button" (click)="resetFilter()">Xóa lọc</button>
     }

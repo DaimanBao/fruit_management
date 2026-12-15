@@ -1,0 +1,32 @@
+@if (confirmations.active(); as dialog) {
+  <div class="confirm-scrim" (click)="dismissBackdrop($event)">
+    <section
+      #dialogElement
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-message"
+      tabindex="-1"
+    >
+      <div class="confirm-dialog__mark" [class.confirm-dialog__mark--danger]="dialog.tone === 'danger'" aria-hidden="true">
+        <i class="fa-solid" [class.fa-triangle-exclamation]="dialog.tone === 'danger'" [class.fa-circle-check]="dialog.tone !== 'danger'"></i>
+      </div>
+      <h2 id="confirm-title">{{ dialog.title }}</h2>
+      <p id="confirm-message">{{ dialog.message }}</p>
+      <div class="confirm-dialog__actions">
+        <button type="button" class="confirm-dialog__cancel" autofocus (click)="confirmations.respond(false)">
+          {{ dialog.cancelLabel || 'Quay lại' }}
+        </button>
+        <button
+          type="button"
+          class="confirm-dialog__accept"
+          [class.confirm-dialog__accept--danger]="dialog.tone === 'danger'"
+          (click)="confirmations.respond(true)"
+        >
+          {{ dialog.confirmLabel || 'Xác nhận' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

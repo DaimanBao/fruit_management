@@ -42,4 +42,15 @@ export class DashboardPageComponent implements OnInit {
   countByStatus(status: OrderStatus): number {
     return this.orders().filter((order) => order.status === status).length;
   }
+
+  statusName(status: OrderStatus): string {
+    const labels: Record<OrderStatus, string> = {
+      PENDING: 'Chờ xác nhận',
+      CONFIRMED: 'Đã xác nhận',
+      SHIPPING: 'Đang giao',
+      COMPLETED: 'Hoàn tất',
+      CANCELLED: 'Đã hủy',
+    };
+    return labels[status];
+  }
 }

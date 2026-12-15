@@ -4,10 +4,13 @@
     <nav class="store-nav" aria-label="Điều hướng chính">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Trang chủ</a>
       <a routerLink="/products" routerLinkActive="active">Sản phẩm</a>
+      @if (authStore.isAuthenticated()) {
+        <a routerLink="/orders" routerLinkActive="active">Đơn hàng</a>
+      }
     </nav>
     <form class="store-search" (ngSubmit)="onSearch()">
       <label class="visually-hidden" for="store-search">Tìm sản phẩm</label>
-      <input id="store-search" [(ngModel)]="searchTerm" name="search" type="search" placeholder="Tìm trái cây…">
+      <input id="store-search" [ngModel]="searchTerm" (ngModelChange)="onSearchChange($event)" name="search" type="search" placeholder="Tìm trái cây…">
       <button type="submit" aria-label="Tìm kiếm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
     </form>
     <a class="store-cart" routerLink="/cart" aria-label="Mở giỏ hàng">
@@ -15,7 +18,14 @@
     </a>
     @if (authStore.isAuthenticated()) {
       <div class="store-account">
-        <a routerLink="/profile">{{ authStore.identity()?.username || 'Tài khoản' }}</a>
+        <a class="store-account__profile" routerLink="/profile">
+          @if (avatarUrl()) {
+            <img class="store-account__avatar" [src]="avatarUrl()" alt="">
+          } @else {
+            <span class="store-account__avatar store-account__avatar--initial" aria-hidden="true">{{ accountName().charAt(0).toUpperCase() }}</span>
+          }
+          <span>{{ accountName() }}</span>
+        </a>
         <button type="button" (click)="logout()">Thoát</button>
       </div>
     } @else {

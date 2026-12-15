@@ -1,13 +1,26 @@
 <div class="management-shell">
   <aside class="management-sidebar">
     <a class="management-brand" routerLink="/management/dashboard"><span>F</span> Fruit Store</a>
-    <p class="management-sidebar__label">Điều hành</p>
     <nav>
-      <a routerLink="/management/dashboard" routerLinkActive="active">Tổng quan</a>
-      <a routerLink="/management/catalog" routerLinkActive="active">Danh mục & giá</a>
-      <a routerLink="/management/inventory" routerLinkActive="active">Tồn kho</a>
-      <a routerLink="/management/orders" routerLinkActive="active">Đơn hàng</a>
-      <a routerLink="/management/promotions" routerLinkActive="active">Khuyến mãi</a>
+      <div class="management-nav-group">
+        <p class="management-sidebar__label">Điều hành</p>
+        <a routerLink="/management/dashboard" routerLinkActive="active"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Tổng quan</a>
+      </div>
+      <div class="management-nav-group">
+        <p class="management-sidebar__label">Hàng hóa</p>
+        <a routerLink="/management/catalog" routerLinkActive="active"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i>Danh mục & sản phẩm</a>
+        <a routerLink="/management/inventory" routerLinkActive="active"><i class="fa-solid fa-warehouse" aria-hidden="true"></i>Tồn kho</a>
+        <a routerLink="/management/promotions" routerLinkActive="active"><i class="fa-solid fa-tag" aria-hidden="true"></i>Khuyến mãi</a>
+      </div>
+      <div class="management-nav-group">
+        <p class="management-sidebar__label">Giao dịch</p>
+        <a routerLink="/management/orders" routerLinkActive="active"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Đơn hàng</a>
+      </div>
+      <div class="management-nav-group">
+        <p class="management-sidebar__label">Tài khoản</p>
+        <span class="management-nav-disabled" aria-disabled="true" title="Chưa có API quản lý nhân viên"><i class="fa-solid fa-user-tie" aria-hidden="true"></i>Nhân viên <small>Sắp có</small></span>
+        <span class="management-nav-disabled" aria-disabled="true" title="Chưa có API quản lý khách hàng"><i class="fa-solid fa-users" aria-hidden="true"></i>Khách hàng <small>Sắp có</small></span>
+      </div>
     </nav>
     <div class="management-sidebar__footer">
       <a routerLink="/">Mở cửa hàng</a>
@@ -16,8 +29,8 @@
   </aside>
   <div class="management-main">
     <header class="management-topbar">
-      <span>Không gian quản lý</span>
-      <span>{{ authStore.identity()?.username }} · {{ authStore.identity()?.role }}</span>
+      <div><span class="management-topbar__eyebrow">Không gian quản lý</span><strong>Fruit Store</strong></div>
+      <span class="management-topbar__account"><span class="management-topbar__avatar">{{ (authStore.identity()?.username || 'A').charAt(0).toUpperCase() }}</span><span>{{ authStore.identity()?.username }}<small>{{ authStore.identity()?.role }}</small></span></span>
     </header>
     <main class="management-content"><router-outlet></router-outlet></main>
   </div>
