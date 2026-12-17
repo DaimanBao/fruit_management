@@ -38,6 +38,7 @@ export class CustomerLayoutComponent implements OnInit {
     effect((onCleanup) => {
       if (!this.authStore.isAuthenticated()) {
         this.customers.profile.set(null);
+        this.cart.reset();
         return;
       }
 

@@ -64,18 +64,21 @@ export class ProductDetailPageComponent implements OnInit {
     const product = this.product();
     const quantity = this.quantity();
     if (!product || quantity >= product.stock) return;
-    this.quantity.set(product.allowDecimal
-      ? Number((quantity + 0.5).toFixed(3))
-      : quantity + 1);
+    const step = product.allowDecimal ? 0.5 : 1;
+    const next = product.allowDecimal
+      ? Number(Math.min(product.stock, quantity + step).toFixed(2))
+      : Math.min(product.stock, quantity + 1);
+    this.quantity.set(next);
   }
 
   minus(): void {
     const product = this.product();
     const quantity = this.quantity();
-    if (!product || quantity <= 1) return;
+    const minQuantity = product?.allowDecimal ? 0.5 : 1;
+    if (!product || quantity <= minQuantity) return;
     this.quantity.set(product.allowDecimal
-      ? Number(Math.max(0.5, quantity - 0.5).toFixed(3))
-      : quantity - 1);
+      ? Number(Math.max(minQuantity, quantity - 0.5).toFixed(2))
+      : Math.max(1, quantity - 1));
   }
 
   addToCart(goToCart = false): void {

@@ -112,8 +112,15 @@ export class CheckoutPageComponent implements OnInit {
       shippingAddress: this.form().shippingAddress,
       note: this.form().note.trim() || undefined,
     }).pipe(
+      switchMap((order) => this.cart.load().pipe(
+        catchError(() => of(null)),
+        map(() => order),
+      )),
       switchMap((order) => this.paymentMethod === 'STRIPE'
-        ? this.orders.simulatePayment(order.id).pipe(map(() => order))
+        ? this.orders.simulatePayment(order.id).pipe(
+            map(() => order),
+            catchError(() => of(order)),
+          )
         : of(order)),
       finalize(() => this.isSubmitting.set(false)),
     ).subscribe({

@@ -38,6 +38,11 @@ export const userService = {
         return toUserResponse(user);
     },
 
+    async getBatchByIds(ids: readonly string[]) {
+        const users = await userRepository.findByIds(ids);
+        return users.map(toUserResponse);
+    },
+
     async getByEmail(email: string) {
         const user = await userRepository.findByEmail(email);
         if (!user) throw userNotFound();

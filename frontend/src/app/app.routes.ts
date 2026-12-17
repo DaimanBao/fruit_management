@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminOnlyGuard } from './core/guards/admin-only.guard';
 import { clientAuthGuard } from './core/guards/client-auth.guard';
 import { managementAuthGuard } from './core/guards/management-auth.guard';
 
@@ -45,6 +46,19 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/pages/management-promotions-page/management-promotions-page')
           .then((module) => module.ManagementPromotionsPageComponent),
         title: 'Khuyến mãi - Fruit Store',
+      },
+      {
+        path: 'staff',
+        loadComponent: () => import('./features/admin/pages/management-staff-page/management-staff-page')
+          .then((module) => module.ManagementStaffPageComponent),
+        canActivate: [adminOnlyGuard],
+        title: 'Nhân viên - Fruit Store',
+      },
+      {
+        path: 'customers',
+        loadComponent: () => import('./features/admin/pages/management-customers-page/management-customers-page')
+          .then((module) => module.ManagementCustomersPageComponent),
+        title: 'Khách hàng - Fruit Store',
       },
     ],
   },

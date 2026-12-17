@@ -17,7 +17,7 @@ function sessionForUrl(url: string): SessionType | null {
 }
 
 function isAuthEndpoint(url: string): boolean {
-  return /\/auth\/(login|register(?:\/otp)?|refresh|logout)(?:\?|$)/.test(url);
+  return /\/auth\/(login|register(?:\/otp)?|refresh|logout|google|password\/forgot\/(?:otp|verify))(?:\?|$)/.test(url);
 }
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {

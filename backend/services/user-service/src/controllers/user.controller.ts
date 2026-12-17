@@ -4,8 +4,8 @@ import { getCustomerUserIds } from "../clients/auth.client";
 import { avatarService } from "../services/avatar.service";
 import { userNotFound, userService } from "../services/user.service";
 import {
-    createUserBody, emptyWriteBody, profileUpdateBody, userByEmailQuery, userIdParams, userListQuery, verifiedEmailBody,
-    verifiedPhoneBody,
+    batchUserIdsBody, createUserBody, emptyWriteBody, profileUpdateBody, serviceProfileUpdateBody,
+    userByEmailQuery, userIdParams, userListQuery, verifiedEmailBody, verifiedPhoneBody,
 } from "../validators/user.validator";
 
 export const userController = {
@@ -55,6 +55,17 @@ export const userController = {
     async getById(request: Request, response: Response) {
         const { id } = userIdParams.parse(request.params);
         sendSuccess(response, "User retrieved", await userService.getById(id));
+    },
+
+    async getBatch(request: Request, response: Response) {
+        const { ids } = batchUserIdsBody.parse(request.body);
+        sendSuccess(response, "Users retrieved", await userService.getBatchByIds(ids));
+    },
+
+    async updateServiceProfile(request: Request, response: Response) {
+        const { id } = userIdParams.parse(request.params);
+        const profile = serviceProfileUpdateBody.parse(request.body);
+        sendSuccess(response, "User profile updated", await userService.updateProfile(id, profile));
     },
 
     async getByEmail(request: Request, response: Response) {

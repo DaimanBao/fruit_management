@@ -7,12 +7,17 @@ const client = createInternalClient({
     internalApiKey: env.INTERNAL_API_KEY,
     timeout: env.INTERNAL_HTTP_TIMEOUT_MS,
 });
+const userDataSchema = z.object({
+    id: z.uuid(), displayName: z.string(), phone: phoneSchema.nullable(),
+    email: z.string().nullable(), address: z.string().nullable(), image: z.string().nullable(),
+});
 const userResponse = z.object({
     success: z.literal(true),
-    data: z.object({
-        id: z.uuid(), displayName: z.string(), phone: phoneSchema.nullable(),
-        email: z.string().nullable(), address: z.string().nullable(), image: z.string().nullable(),
-    }),
+    data: userDataSchema,
+});
+const userBatchResponse = z.object({
+    success: z.literal(true),
+    data: z.array(userDataSchema),
 });
 const usersPath = "/internal/service/users";
 
@@ -79,5 +84,28 @@ export async function updateUserEmail(id: string, email: string, requestId?: str
 
 export async function removeUserEmail(id: string, requestId?: string) {
     const response = await client.delete<unknown>(`${usersPath}/${id}/email`, requestOptions(requestId));
+    return parseUser(response.data, id);
+}
+
+export async function findUsersBatch(ids: string[], requestId?: string) {
+    if (ids.length === 0) return [];
+    const response = await client.post<unknown>(
+        `${usersPath}/batch`,
+        { ids },
+        { headers: { [REQUEST_ID_HEADER]: requestId }, maxContentLength: 262_144 },
+    );
+    const parsed = userBatchResponse.safeParse(response.data);
+    if (!parsed.success) {
+        throw new AppError(502, "BAD_GATEWAY", "User Service returned invalid batch profiles");
+    }
+    return parsed.data.data;
+}
+
+export async function updateUserProfile(
+    id: string,
+    profile: { displayName?: string; phone?: string | null; email?: string | null; address?: string | null },
+    requestId?: string,
+) {
+    const response = await client.patch<unknown>(`${usersPath}/${id}`, profile, requestOptions(requestId));
     return parseUser(response.data, id);
 }

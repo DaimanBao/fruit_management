@@ -31,6 +31,23 @@ export const userListQuery = z.strictObject({
     search: trimmedProfileText.optional(),
 }).refine(({ page, limit }) => Number.isSafeInteger((page - 1) * limit));
 
+export const batchUserIdsBody = z.strictObject({
+    ids: z.array(userId).max(200),
+});
+
+export const serviceProfileUpdateBody = z.strictObject({
+    displayName: displayNameSchema.optional(),
+    phone: phoneSchema.nullable().optional(),
+    email: email.nullable().optional(),
+    address: address.optional(),
+}).refine(
+    (profile) => profile.displayName !== undefined
+        || profile.phone !== undefined
+        || profile.email !== undefined
+        || profile.address !== undefined,
+);
+
 export type UserListQuery = z.output<typeof userListQuery>;
 export type CreateUserInput = z.output<typeof createUserBody>;
 export type ProfileUpdateInput = z.output<typeof profileUpdateBody>;
+export type ServiceProfileUpdateInput = z.output<typeof serviceProfileUpdateBody>;

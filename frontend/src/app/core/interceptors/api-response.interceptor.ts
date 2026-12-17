@@ -16,6 +16,13 @@ const friendlyErrors: Record<string, string> = {
   PHONE_ALREADY_EXISTS: 'Số điện thoại đã được sử dụng.',
   VALIDATION_ERROR: 'Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.',
   FORBIDDEN: 'Tài khoản không có quyền thực hiện thao tác này.',
+  ACCOUNT_INACTIVE: 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.',
+  UNAUTHORIZED: 'Vui lòng đăng nhập để tiếp tục.',
+  INVALID_OTP: 'Mã xác thực chưa chính xác.',
+  OTP_EXPIRED: 'Mã xác thực đã hết hạn. Vui lòng yêu cầu mã mới.',
+  OTP_ATTEMPTS_EXCEEDED: 'Bạn đã nhập sai mã xác thực quá nhiều lần.',
+  OTP_RESEND_TOO_SOON: 'Vui lòng chờ một lát trước khi yêu cầu gửi lại mã.',
+  RATE_LIMIT_EXCEEDED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -18,8 +18,10 @@
       </div>
       <div class="management-nav-group">
         <p class="management-sidebar__label">Tài khoản</p>
-        <span class="management-nav-disabled" aria-disabled="true" title="Chưa có API quản lý nhân viên"><i class="fa-solid fa-user-tie" aria-hidden="true"></i>Nhân viên <small>Sắp có</small></span>
-        <span class="management-nav-disabled" aria-disabled="true" title="Chưa có API quản lý khách hàng"><i class="fa-solid fa-users" aria-hidden="true"></i>Khách hàng <small>Sắp có</small></span>
+        @if (authStore.identity()?.role === 'ADMIN') {
+          <a routerLink="/management/staff" routerLinkActive="active"><i class="fa-solid fa-user-tie" aria-hidden="true"></i>Nhân viên</a>
+        }
+        <a routerLink="/management/customers" routerLinkActive="active"><i class="fa-solid fa-users" aria-hidden="true"></i>Khách hàng</a>
       </div>
     </nav>
     <div class="management-sidebar__footer">
