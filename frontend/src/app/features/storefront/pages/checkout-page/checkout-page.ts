@@ -9,6 +9,11 @@ import { Voucher } from '../../../../core/models/api.model';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
 import { EMPTY, catchError, finalize, map, of, switchMap, tap } from 'rxjs';
 
+interface VoucherFeedback {
+  type: 'success' | 'error';
+  message: string;
+}
+
 @Component({
   selector: 'app-checkout-page',
   standalone: true,
@@ -29,6 +34,10 @@ export class CheckoutPageComponent implements OnInit {
   paymentMethod: 'COD' | 'STRIPE' = 'COD';
   readonly form = signal({ customerName: '', customerPhone: '', shippingAddress: '', note: '' });
   readonly previewTotal = signal<number | null>(null);
+  readonly voucherDiscount = signal(0);
+  readonly productDiscount = signal(0);
+  readonly voucherFeedback = signal<VoucherFeedback | null>(null);
+  readonly isCheckingVoucher = signal(false);
   readonly isLoading = signal(true);
   readonly isSubmitting = signal(false);
   readonly errorMessage = signal('');
@@ -68,16 +77,28 @@ export class CheckoutPageComponent implements OnInit {
     return this.cart.items().filter((item) => this.selectedItemIds().includes(item.id));
   }
 
-  get total(): number {
-    return this.previewTotal() ?? this.selectedItems.reduce(
+  get subtotal(): number {
+    return this.selectedItems.reduce(
       (sum, item) => sum + (item.product?.price ?? 0) * item.quantity,
       0,
     );
   }
 
+  get total(): number {
+    return this.previewTotal() ?? this.subtotal;
+  }
+
+  onVoucherCodeChange(): void {
+    this.previewTotal.set(null);
+    this.voucherDiscount.set(0);
+    this.productDiscount.set(0);
+    this.voucherFeedback.set(null);
+  }
+
   previewVoucher(): void {
-    if (!this.voucherCode.trim()) {
-      this.previewTotal.set(null);
+    const code = this.voucherCode.trim();
+    if (!code) {
+      this.onVoucherCodeChange();
       return;
     }
     const items = this.selectedItems.flatMap((item) => item.product
@@ -87,11 +108,36 @@ export class CheckoutPageComponent implements OnInit {
           quantity: item.quantity,
         }]
       : []);
-    this.orders.previewVoucher(this.voucherCode.trim(), items).subscribe({
-      next: (preview) => this.previewTotal.set(preview.finalMerchandiseAmount),
+    if (!items.length) {
+      this.voucherFeedback.set({
+        type: 'error',
+        message: 'Không có sản phẩm hợp lệ để áp dụng mã ưu đãi.',
+      });
+      return;
+    }
+
+    this.isCheckingVoucher.set(true);
+    this.voucherFeedback.set(null);
+    this.orders.previewVoucher(code, items).pipe(
+      finalize(() => this.isCheckingVoucher.set(false)),
+    ).subscribe({
+      next: (preview) => {
+        this.previewTotal.set(preview.finalMerchandiseAmount);
+        this.voucherDiscount.set(preview.voucherDiscountAmount);
+        this.productDiscount.set(preview.productDiscountAmount);
+        this.voucherFeedback.set({
+          type: 'success',
+          message: `Áp dụng mã ${code} thành công — giảm ${preview.voucherDiscountAmount.toLocaleString('vi-VN')} đ.`,
+        });
+      },
       error: (error: unknown) => {
         this.previewTotal.set(null);
-        this.errorMessage.set(apiErrorMessage(error));
+        this.voucherDiscount.set(0);
+        this.productDiscount.set(0);
+        this.voucherFeedback.set({
+          type: 'error',
+          message: apiErrorMessage(error),
+        });
       },
     });
   }

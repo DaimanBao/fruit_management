@@ -100,6 +100,7 @@ function toVoucherDto(
         updatedAt: voucher.updatedAt,
         deletedAt: voucher.deletedAt,
         usedCount,
+        remainingUses: Math.max(0, voucher.usageLimit - usedCount),
         ...(userUsedCount === undefined
             ? {}
             : {
@@ -516,12 +517,16 @@ export const promotionService = {
         const ids = vouchers.map((voucher) => voucher.id);
         const usageCounts = await promotionRepository.countActiveVoucherUsagesByVoucherIds(ids);
         return {
-            items: vouchers.map((voucher) => ({
-                ...voucher,
-                discountAmount: voucher.discountAmount.toNumber(),
-                minOrderAmount: voucher.minOrderAmount.toNumber(),
-                usedCount: usageCounts.get(voucher.id) ?? 0,
-            })),
+            items: vouchers.map((voucher) => {
+                const usedCount = usageCounts.get(voucher.id) ?? 0;
+                return {
+                    ...voucher,
+                    discountAmount: voucher.discountAmount.toNumber(),
+                    minOrderAmount: voucher.minOrderAmount.toNumber(),
+                    usedCount,
+                    remainingUses: Math.max(0, voucher.usageLimit - usedCount),
+                };
+            }),
             pagination: createPagination(query.page, query.limit, totalItems),
         };
     },
@@ -554,6 +559,7 @@ export const promotionService = {
                 discountAmount: voucher.discountAmount.toNumber(),
                 minOrderAmount: voucher.minOrderAmount.toNumber(),
                 usedCount: 0,
+                remainingUses: voucher.usageLimit,
             };
         }, "voucher");
     },
@@ -579,11 +585,13 @@ export const promotionService = {
                 id,
                 buildVoucherUpdateData(input),
             );
+            const usedCount = await promotionRepository.countActiveVoucherUsagesInTransaction(transaction, id);
             return {
                 ...updated,
                 discountAmount: updated.discountAmount.toNumber(),
                 minOrderAmount: updated.minOrderAmount.toNumber(),
-                usedCount: await promotionRepository.countActiveVoucherUsagesInTransaction(transaction, id),
+                usedCount,
+                remainingUses: Math.max(0, updated.usageLimit - usedCount),
             };
         });
     },
@@ -605,11 +613,13 @@ export const promotionService = {
             validateDateRange(current.startAt, current.endAt);
 
             const restored = await promotionRepository.restoreVoucherInTransaction(transaction, id);
+            const usedCount = await promotionRepository.countActiveVoucherUsagesInTransaction(transaction, id);
             return {
                 ...restored,
                 discountAmount: restored.discountAmount.toNumber(),
                 minOrderAmount: restored.minOrderAmount.toNumber(),
-                usedCount: await promotionRepository.countActiveVoucherUsagesInTransaction(transaction, id),
+                usedCount,
+                remainingUses: Math.max(0, restored.usageLimit - usedCount),
             };
         });
     },

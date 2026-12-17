@@ -1,71 +1,308 @@
 <section class="management-page">
   <header class="management-heading">
-    <div><p class="eyebrow">Ưu đãi cửa hàng</p><h1>Khuyến mãi</h1></div>
+    <div>
+      <p class="eyebrow">Ưu đãi cửa hàng</p>
+      <h1>Khuyến mãi</h1>
+    </div>
   </header>
-  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
-  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+
+  @if (errorMessage()) {
+    <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
   @if (isLoading()) {
-    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải chương trình…</div>
+    <div class="loading-state" role="status">
+      <span class="spinner-border spinner-border-sm"></span> Đang tải chương trình…
+    </div>
   } @else {
+    <div class="promo-stats">
+      <article class="metric-panel metric-panel--compact">
+        <span>Chương trình đang chạy</span>
+        <strong>{{ activeDiscountsCount() }}</strong>
+        <small>Tổng {{ discounts().length }} chương trình giảm giá</small>
+      </article>
+      <article class="metric-panel metric-panel--compact">
+        <span>Voucher đang hiệu lực</span>
+        <strong>{{ activeVouchersCount() }}</strong>
+        <small>Tổng {{ vouchers().length }} mã ưu đãi</small>
+      </article>
+      <article class="metric-panel metric-panel--compact">
+        <span>Voucher sắp hết lượt / hết hạn</span>
+        <strong class="promo-stat-warn">{{ expiringSoonVouchersCount() }}</strong>
+        <small>Còn ít lượt hoặc hết hạn trong 7 ngày</small>
+      </article>
+    </div>
+
     <div class="management-section-toolbar">
-      <p>Tạo ưu đãi có thời hạn cho sản phẩm hoặc khách hàng.</p>
+      <p>Quản lý chương trình giảm giá sản phẩm và mã voucher cho khách hàng.</p>
       <div class="management-section-toolbar__actions">
-        <button class="btn btn-outline-success" type="button" (click)="activeForm.set('discount')">Tạo giảm giá</button>
-        <button class="btn btn-market" type="button" (click)="activeForm.set('voucher')">Tạo voucher</button>
+        <button class="btn btn-outline-success" type="button" (click)="openCreateDiscount()">
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Tạo giảm giá
+        </button>
+        <button class="btn btn-market" type="button" (click)="openCreateVoucher()">
+          <i class="fa-solid fa-plus me-1" aria-hidden="true"></i>Tạo voucher
+        </button>
       </div>
     </div>
-    <app-management-drawer [open]="activeForm() === 'discount'" title="Tạo giảm giá sản phẩm" (closed)="closeForm()">
-      <form class="profile-card vstack gap-3" (ngSubmit)="createDiscount()">
-        <label class="form-label">Mã chương trình<input class="form-control" name="discountCode" [(ngModel)]="discountForm.code" required maxlength="50"></label>
-        <label class="form-label">Tên chương trình<input class="form-control" name="discountName" [(ngModel)]="discountForm.name" required></label>
-        <label class="form-label">Phần trăm giảm<input class="form-control" name="discountPercent" [(ngModel)]="discountForm.discountPercent" type="number" min="0.01" max="100" step="0.01" required></label>
-        <label class="form-check"><input class="form-check-input" name="applyToAll" [(ngModel)]="discountForm.applyToAll" type="checkbox"> Áp dụng cho mọi mặt hàng</label>
+
+    <div class="management-filters promo-filters">
+      <label class="catalog-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Tìm theo mã hoặc tên chương trình / voucher…"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        >
+      </label>
+      <select
+        class="form-select promo-status-filter"
+        aria-label="Lọc theo trạng thái"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)"
+      >
+        <option value="ALL">Tất cả trạng thái</option>
+        <option value="ACTIVE">Đang hoạt động</option>
+        <option value="INACTIVE">Đã tắt</option>
+        <option value="EXPIRED">Hết hạn</option>
+      </select>
+    </div>
+
+    <app-management-drawer
+      [open]="activeForm() === 'discount'"
+      [title]="editingDiscountId() ? 'Chỉnh sửa giảm giá sản phẩm' : 'Tạo giảm giá sản phẩm'"
+      (closed)="closeForm()"
+    >
+      <form class="profile-card vstack gap-3" (ngSubmit)="saveDiscount()">
+        <label class="form-label">Mã chương trình
+          <input
+            class="form-control"
+            name="discountCode"
+            [(ngModel)]="discountForm.code"
+            [readonly]="editingDiscountId() !== null"
+            required
+            maxlength="50"
+          >
+        </label>
+        <label class="form-label">Tên chương trình
+          <input class="form-control" name="discountName" [(ngModel)]="discountForm.name" required>
+        </label>
+        <label class="form-label">Phần trăm giảm
+          <input class="form-control" name="discountPercent" [(ngModel)]="discountForm.discountPercent" type="number" min="0.01" max="100" step="0.01" required>
+        </label>
+        <label class="form-check">
+          <input class="form-check-input" name="applyToAll" [(ngModel)]="discountForm.applyToAll" type="checkbox">
+          Áp dụng cho mọi mặt hàng
+        </label>
         @if (!discountForm.applyToAll) {
           <label class="form-label">Mặt hàng
             <select class="form-select" name="supplierProductId" [(ngModel)]="discountForm.supplierProductId" required>
-              @for (product of supplierProducts(); track product.id) { <option [value]="product.id">{{ product.product.name }} · {{ product.sku }}</option> }
+              @for (product of supplierProducts(); track product.id) {
+                <option [value]="product.id">{{ product.product.name }} · {{ product.sku }}</option>
+              }
             </select>
           </label>
         }
-        <label class="form-label">Bắt đầu<input class="form-control" name="discountStart" [(ngModel)]="discountForm.startAt" type="datetime-local" required></label>
-        <label class="form-label">Kết thúc<input class="form-control" name="discountEnd" [(ngModel)]="discountForm.endAt" type="datetime-local" required></label>
-        <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang tạo…' : 'Tạo chương trình' }}</button>
+        <label class="form-label">Bắt đầu
+          <input class="form-control" name="discountStart" [(ngModel)]="discountForm.startAt" type="datetime-local" required>
+        </label>
+        <label class="form-label">Kết thúc
+          <input class="form-control" name="discountEnd" [(ngModel)]="discountForm.endAt" type="datetime-local" required>
+        </label>
+        <button class="btn btn-market" type="submit" [disabled]="isSaving()">
+          {{ isSaving() ? 'Đang lưu…' : (editingDiscountId() ? 'Lưu thay đổi' : 'Tạo chương trình') }}
+        </button>
         <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
       </form>
     </app-management-drawer>
-    <app-management-drawer [open]="activeForm() === 'voucher'" title="Tạo mã voucher" (closed)="closeForm()">
-      <form class="profile-card vstack gap-3" (ngSubmit)="createVoucher()">
-        <label class="form-label">Mã voucher<input class="form-control" name="voucherCode" [(ngModel)]="voucherForm.code" required maxlength="50"></label>
-        <label class="form-label">Tên hiển thị<input class="form-control" name="voucherName" [(ngModel)]="voucherForm.name" required></label>
+
+    <app-management-drawer
+      [open]="activeForm() === 'voucher'"
+      [title]="editingVoucherId() ? 'Chỉnh sửa mã voucher' : 'Tạo mã voucher'"
+      (closed)="closeForm()"
+    >
+      <form class="profile-card vstack gap-3" (ngSubmit)="saveVoucher()">
+        <label class="form-label">Mã voucher
+          <input
+            class="form-control"
+            name="voucherCode"
+            [(ngModel)]="voucherForm.code"
+            [readonly]="editingVoucherId() !== null"
+            required
+            maxlength="50"
+          >
+        </label>
+        <label class="form-label">Tên hiển thị
+          <input class="form-control" name="voucherName" [(ngModel)]="voucherForm.name" required>
+        </label>
         <div class="row g-2">
-          <label class="form-label col">Số tiền giảm<input class="form-control" name="discountAmount" [(ngModel)]="voucherForm.discountAmount" type="number" min="0.01" step="0.01" required></label>
-          <label class="form-label col">Đơn tối thiểu<input class="form-control" name="minAmount" [(ngModel)]="voucherForm.minOrderAmount" type="number" min="0" step="0.01" required></label>
+          <label class="form-label col">Số tiền giảm
+            <input class="form-control" name="discountAmount" [(ngModel)]="voucherForm.discountAmount" type="number" min="0.01" step="0.01" required>
+          </label>
+          <label class="form-label col">Đơn tối thiểu
+            <input class="form-control" name="minAmount" [(ngModel)]="voucherForm.minOrderAmount" type="number" min="0" step="0.01" required>
+          </label>
         </div>
         <div class="row g-2">
-          <label class="form-label col">Lượt dùng<input class="form-control" name="usageLimit" [(ngModel)]="voucherForm.usageLimit" type="number" min="1" required></label>
-          <label class="form-label col">Mỗi khách<input class="form-control" name="perUserLimit" [(ngModel)]="voucherForm.perUserLimit" type="number" min="1" required></label>
+          <label class="form-label col">Lượt dùng
+            <input class="form-control" name="usageLimit" [(ngModel)]="voucherForm.usageLimit" type="number" min="1" required>
+          </label>
+          <label class="form-label col">Mỗi khách
+            <input class="form-control" name="perUserLimit" [(ngModel)]="voucherForm.perUserLimit" type="number" min="1" required>
+          </label>
         </div>
-        <label class="form-label">Bắt đầu<input class="form-control" name="voucherStart" [(ngModel)]="voucherForm.startAt" type="datetime-local" required></label>
-        <label class="form-label">Kết thúc<input class="form-control" name="voucherEnd" [(ngModel)]="voucherForm.endAt" type="datetime-local" required></label>
-        <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang tạo…' : 'Tạo voucher' }}</button>
+        <label class="form-label">Bắt đầu
+          <input class="form-control" name="voucherStart" [(ngModel)]="voucherForm.startAt" type="datetime-local" required>
+        </label>
+        <label class="form-label">Kết thúc
+          <input class="form-control" name="voucherEnd" [(ngModel)]="voucherForm.endAt" type="datetime-local" required>
+        </label>
+        <button class="btn btn-market" type="submit" [disabled]="isSaving()">
+          {{ isSaving() ? 'Đang lưu…' : (editingVoucherId() ? 'Lưu thay đổi' : 'Tạo voucher') }}
+        </button>
         <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
       </form>
     </app-management-drawer>
+
     <section class="management-section">
       <h2>Chương trình giảm giá</h2>
-      <div class="table-responsive management-table"><table class="table align-middle">
-        <thead><tr><th>Tên</th><th>Mã</th><th>Mức giảm</th><th>Thời hạn</th><th>Trạng thái</th></tr></thead>
-        <tbody>@for (discount of discounts(); track discount.id) {
-          <tr><td>{{ discount.name }}</td><td>{{ discount.code }}</td><td>{{ discount.discountPercent }}%</td><td>{{ discount.startAt | date:'dd/MM/yyyy' }} – {{ discount.endAt | date:'dd/MM/yyyy' }}</td><td>{{ discount.isActive ? 'Đang bật' : 'Đã tắt' }}</td></tr>
-        }</tbody>
-      </table></div>
+      <div class="table-responsive management-table">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Tên</th>
+              <th>Mã</th>
+              <th>Mức giảm</th>
+              <th>Phạm vi áp dụng</th>
+              <th>Thời hạn</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (discount of filteredDiscounts(); track discount.id) {
+              @let status = getStatus(discount);
+              <tr>
+                <td class="fw-semibold">{{ discount.name }}</td>
+                <td><code>{{ discount.code }}</code></td>
+                <td>{{ discount.discountPercent }}%</td>
+                <td>
+                  {{ discount.applyToAll ? 'Tất cả sản phẩm' : (discount.supplierProductIds.length + ' sản phẩm') }}
+                </td>
+                <td>{{ discount.startAt | date:'dd/MM/yyyy' }} – {{ discount.endAt | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="promo-badge" [attr.data-status]="status">{{ statusLabel(status) }}</span>
+                </td>
+                <td class="text-end">
+                  <div class="promo-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      title="Chỉnh sửa"
+                      (click)="openEditDiscount(discount)"
+                    >
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-outline-warning]="discount.isActive"
+                      [class.btn-outline-success]="!discount.isActive"
+                      [title]="discount.isActive ? 'Tắt nhanh' : 'Bật nhanh'"
+                      (click)="toggleDiscountActive(discount)"
+                    >
+                      <i class="fa-solid" [class.fa-pause]="discount.isActive" [class.fa-play]="!discount.isActive" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      title="Xóa / Vô hiệu hóa"
+                      (click)="deleteDiscount(discount)"
+                    >
+                      <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center text-muted py-4">Không có chương trình giảm giá nào phù hợp.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
       <h2 class="mt-4">Mã voucher</h2>
-      <div class="table-responsive management-table"><table class="table align-middle">
-        <thead><tr><th>Mã</th><th>Tên</th><th>Giảm</th><th>Lượt còn</th><th>Thời hạn</th></tr></thead>
-        <tbody>@for (voucher of vouchers(); track voucher.id) {
-          <tr><td class="fw-semibold">{{ voucher.code }}</td><td>{{ voucher.name }}</td><td>{{ voucher.discountAmount | number:'1.0-0' }} đ</td><td>{{ voucher.remainingUses }} / {{ voucher.usageLimit }}</td><td>{{ voucher.endAt | date:'dd/MM/yyyy' }}</td></tr>
-        }</tbody>
-      </table></div>
+      <div class="table-responsive management-table">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên</th>
+              <th>Giảm</th>
+              <th>Đơn tối thiểu</th>
+              <th>Lượt còn</th>
+              <th>Thời hạn</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (voucher of filteredVouchers(); track voucher.id) {
+              @let status = getStatus(voucher);
+              <tr>
+                <td class="fw-semibold"><code>{{ voucher.code }}</code></td>
+                <td>{{ voucher.name }}</td>
+                <td>{{ voucher.discountAmount | number:'1.0-0' }} đ</td>
+                <td>{{ voucher.minOrderAmount | number:'1.0-0' }} đ</td>
+                <td class="promo-usage">{{ remainingUses(voucher) }} / {{ voucher.usageLimit }}</td>
+                <td>{{ voucher.startAt | date:'dd/MM/yyyy' }} – {{ voucher.endAt | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="promo-badge" [attr.data-status]="status">{{ statusLabel(status) }}</span>
+                </td>
+                <td class="text-end">
+                  <div class="promo-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      title="Chỉnh sửa"
+                      (click)="openEditVoucher(voucher)"
+                    >
+                      <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-outline-warning]="voucher.isActive ?? true"
+                      [class.btn-outline-success]="!(voucher.isActive ?? true)"
+                      [title]="(voucher.isActive ?? true) ? 'Tắt nhanh' : 'Bật nhanh'"
+                      (click)="toggleVoucherActive(voucher)"
+                    >
+                      <i class="fa-solid" [class.fa-pause]="voucher.isActive ?? true" [class.fa-play]="!(voucher.isActive ?? true)" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      title="Xóa / Vô hiệu hóa"
+                      (click)="deleteVoucher(voucher)"
+                    >
+                      <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="text-center text-muted py-4">Không có mã voucher nào phù hợp.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
   }
 </section>
