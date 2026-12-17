@@ -12,7 +12,7 @@ export class CartService {
 
   readonly cart = this.cartState.asReadonly();
   readonly items = computed(() => this.cartState()?.items ?? []);
-  readonly count = computed(() => this.items().reduce((total, item) => total + item.quantity, 0));
+  readonly count = computed(() => this.items().length);
   readonly grandTotal = computed(() => this.items().reduce(
     (total, item) => total + (item.product?.price ?? 0) * item.quantity,
     0,
@@ -44,5 +44,9 @@ export class CartService {
     return this.http.delete(this.baseUrl).pipe(
       tap(() => this.cartState.set({ id: '', userId: '', items: [] })),
     );
+  }
+
+  reset(): void {
+    this.cartState.set(null);
   }
 }

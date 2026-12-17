@@ -30,7 +30,7 @@
             </div>
             <div class="cart-line__quantity">
               <label class="visually-hidden" [for]="'quantity-' + item.id">Số lượng</label>
-              <input [id]="'quantity-' + item.id" class="form-control" type="number" min="0.001" [step]="item.product?.allowDecimal ? 0.1 : 1" [value]="item.quantity" (change)="onQuantityChange($event, item.id)">
+              <input [id]="'quantity-' + item.id" class="form-control" type="number" [min]="item.product?.allowDecimal ? 0.1 : 1" [step]="item.product?.allowDecimal ? 0.1 : 1" [value]="item.quantity" (change)="onQuantityChange($event, item.id)">
             </div>
             <button type="button" class="btn btn-link text-danger" (click)="remove(item.id)" [attr.aria-label]="'Xóa ' + (item.product?.productName ?? 'mặt hàng')">
               <i class="fa-regular fa-trash-can" aria-hidden="true"></i>

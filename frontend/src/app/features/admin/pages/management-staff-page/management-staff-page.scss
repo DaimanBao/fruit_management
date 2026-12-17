@@ -1,0 +1,36 @@
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  &--active {
+    background: #e6f4ea;
+    color: #1b4332;
+  }
+
+  &--banned {
+    background: #fde8e8;
+    color: #b42318;
+  }
+}
+
+.management-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.management-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}

@@ -65,17 +65,37 @@ export class CartPageComponent implements OnInit {
     this.selectedItemIds.set(new Set(this.cart.items().map((item) => item.id)));
   }
 
-  updateQuantity(itemId: string, quantity: number): void {
-    if (!Number.isFinite(quantity) || quantity <= 0) return;
-    this.cart.update(itemId, quantity).subscribe({
-      error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
+  updateQuantity(itemId: string, quantity: number, input?: HTMLInputElement): void {
+    const item = this.cart.items().find((cartItem) => cartItem.id === itemId);
+    if (!item) return;
+
+    const allowDecimal = item.product?.allowDecimal ?? false;
+    const previousQuantity = item.quantity;
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      if (input) input.value = String(previousQuantity);
+      return;
+    }
+
+    const normalized = allowDecimal
+      ? Number(Math.max(0.1, quantity).toFixed(2))
+      : Math.max(1, Math.round(quantity));
+
+    if (input) input.value = String(normalized);
+    if (normalized === previousQuantity) return;
+
+    this.errorMessage.set('');
+    this.cart.update(itemId, normalized).subscribe({
+      error: (error: unknown) => {
+        if (input) input.value = String(previousQuantity);
+        this.errorMessage.set(apiErrorMessage(error));
+      },
     });
   }
 
   onQuantityChange(event: Event, itemId: string): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
-    this.updateQuantity(itemId, Number(input.value));
+    this.updateQuantity(itemId, Number(input.value), input);
   }
 
   async remove(itemId: string): Promise<void> {

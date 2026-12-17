@@ -5,7 +5,7 @@ import { environment } from '../environment';
 import {
   Category, Order, Origin, PagedResult, Payment, Product, ProductDiscount, Supplier, Unit, Voucher,
 } from '../models/api.model';
-import { MasterProduct } from '../models/management.model';
+import { MasterProduct, ManagementAccount } from '../models/management.model';
 
 @Injectable({ providedIn: 'root' })
 export class ManagementApiService {
@@ -125,5 +125,45 @@ export class ManagementApiService {
     usageLimit: number; perUserLimit: number; startAt: string; endAt: string;
   }): Observable<Voucher> {
     return this.http.post<Voucher>(`${this.baseUrl}/promotions/vouchers`, input);
+  }
+
+  staffList(search = '', page = 1): Observable<PagedResult<ManagementAccount>> {
+    let params = new HttpParams().set('page', page).set('limit', 50);
+    if (search) params = params.set('search', search);
+    return this.http.get<PagedResult<ManagementAccount>>(`${this.baseUrl}/staff`, { params });
+  }
+  createStaff(input: {
+    username: string; password: string; fullName: string; phone?: string | null; email?: string | null;
+  }): Observable<ManagementAccount> {
+    return this.http.post<ManagementAccount>(`${this.baseUrl}/staff`, input);
+  }
+  updateStaff(id: string, input: {
+    fullName?: string; phone?: string | null; email?: string | null; address?: string | null;
+  }): Observable<ManagementAccount> {
+    return this.http.patch<ManagementAccount>(`${this.baseUrl}/staff/${encodeURIComponent(id)}`, input);
+  }
+  resetStaffPassword(id: string, newPassword: string): Observable<unknown> {
+    return this.http.post(`${this.baseUrl}/staff/${encodeURIComponent(id)}/reset-password`, { newPassword });
+  }
+  banStaff(id: string): Observable<ManagementAccount> {
+    return this.http.post<ManagementAccount>(`${this.baseUrl}/staff/${encodeURIComponent(id)}/ban`, {});
+  }
+  unbanStaff(id: string): Observable<ManagementAccount> {
+    return this.http.post<ManagementAccount>(`${this.baseUrl}/staff/${encodeURIComponent(id)}/unban`, {});
+  }
+  deleteStaff(id: string): Observable<unknown> {
+    return this.http.delete(`${this.baseUrl}/staff/${encodeURIComponent(id)}`);
+  }
+
+  customerList(search = '', page = 1): Observable<PagedResult<ManagementAccount>> {
+    let params = new HttpParams().set('page', page).set('limit', 50);
+    if (search) params = params.set('search', search);
+    return this.http.get<PagedResult<ManagementAccount>>(`${this.baseUrl}/customers`, { params });
+  }
+  banCustomer(id: string): Observable<ManagementAccount> {
+    return this.http.post<ManagementAccount>(`${this.baseUrl}/customers/${encodeURIComponent(id)}/ban`, {});
+  }
+  unbanCustomer(id: string): Observable<ManagementAccount> {
+    return this.http.post<ManagementAccount>(`${this.baseUrl}/customers/${encodeURIComponent(id)}/unban`, {});
   }
 }

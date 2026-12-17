@@ -49,6 +49,18 @@ export const gatewayRoutes: GatewayRoute[] = [
         ["POST", "/api/management/auth/refresh"],
         ["POST", "/api/management/auth/logout"],
     ]),
+    ...routes("auth", "management", false, [
+        ["GET", "/api/management/staff"],
+        ["POST", "/api/management/staff"],
+        ["PATCH", "/api/management/staff/:id"],
+        ["POST", "/api/management/staff/:id/reset-password"],
+        ["POST", "/api/management/staff/:id/ban"],
+        ["POST", "/api/management/staff/:id/unban"],
+        ["DELETE", "/api/management/staff/:id"],
+        ["GET", "/api/management/customers"],
+        ["POST", "/api/management/customers/:id/ban"],
+        ["POST", "/api/management/customers/:id/unban"],
+    ]),
     ...routes("user", "client", false, [
         ["GET", "/api/client/users/me"],
         ["PATCH", "/api/client/users/me"],

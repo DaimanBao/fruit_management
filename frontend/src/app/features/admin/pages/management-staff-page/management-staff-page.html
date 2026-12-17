@@ -1,0 +1,126 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div>
+      <p class="eyebrow">Quản trị nhân sự</p>
+      <h1>Quản lý nhân viên</h1>
+    </div>
+    <button type="button" class="btn btn-market" (click)="openCreate()">
+      <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Thêm nhân viên
+    </button>
+  </header>
+
+  <form class="management-filters" (ngSubmit)="loadStaff()">
+    <input
+      class="form-control"
+      type="search"
+      [(ngModel)]="search"
+      name="search"
+      placeholder="Tìm theo họ tên, username, email, SĐT…">
+    <button type="submit" class="btn btn-market">Tìm kiếm</button>
+  </form>
+
+  @if (errorMessage()) { <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải danh sách nhân viên…</div>
+  } @else if (!staffList().length) {
+    <div class="empty-state"><h2>Chưa có tài khoản nhân viên</h2><p>Nhấn "Thêm nhân viên" để cấp tài khoản mới.</p></div>
+  } @else {
+    <div class="table-responsive management-table">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Nhân viên</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Số điện thoại</th>
+            <th>Trạng thái</th>
+            <th>Ngày tạo</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (staff of staffList(); track staff.userId) {
+            <tr>
+              <td><strong>{{ staff.displayName || 'Chưa cập nhật' }}</strong></td>
+              <td><code>{{ staff.username }}</code></td>
+              <td>{{ staff.email || '—' }}</td>
+              <td>{{ staff.phone || '—' }}</td>
+              <td>
+                <span class="status-pill" [class.status-pill--active]="staff.isActive" [class.status-pill--banned]="!staff.isActive">
+                  {{ staff.isActive ? 'Hoạt động' : 'Đã khóa' }}
+                </span>
+              </td>
+              <td>{{ staff.createdAt | date:'dd/MM/yyyy' }}</td>
+              <td class="account-actions">
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openEdit(staff)">Sửa</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="openResetPassword(staff)">Đặt lại MK</button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-outline-warning]="staff.isActive"
+                  [class.btn-outline-success]="!staff.isActive"
+                  [disabled]="isSaving()"
+                  (click)="toggleBan(staff)">
+                  {{ staff.isActive ? 'Khóa' : 'Mở khóa' }}
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="isSaving()" (click)="deleteStaff(staff)">Xóa</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <app-management-drawer
+    [open]="drawerMode() === 'create'"
+    title="Thêm nhân viên mới"
+    subtitle="Tài khoản được tạo với vai trò STAFF"
+    (closed)="closeDrawer()">
+    <form class="management-form" (ngSubmit)="submitCreate()">
+      <label class="form-label">Tên đăng nhập<input class="form-control" [(ngModel)]="createForm.username" name="username" required minlength="3" maxlength="30"></label>
+      <label class="form-label">Mật khẩu khởi tạo<input class="form-control" type="password" [(ngModel)]="createForm.password" name="password" required minlength="8"></label>
+      <label class="form-label">Họ và tên<input class="form-control" [(ngModel)]="createForm.fullName" name="fullName" required></label>
+      <label class="form-label">Số điện thoại<input class="form-control" [(ngModel)]="createForm.phone" name="phone" placeholder="+84... hoặc 09..."></label>
+      <label class="form-label">Email<input class="form-control" type="email" [(ngModel)]="createForm.email" name="email"></label>
+      <div class="management-form__actions">
+        <button type="button" class="btn btn-outline-secondary" (click)="closeDrawer()">Hủy</button>
+        <button type="submit" class="btn btn-market" [disabled]="isSaving()">Tạo nhân viên</button>
+      </div>
+    </form>
+  </app-management-drawer>
+
+  <app-management-drawer
+    [open]="drawerMode() === 'edit'"
+    [title]="'Cập nhật nhân viên: ' + editForm.username"
+    subtitle="Chỉnh sửa thông tin hồ sơ nhân viên"
+    (closed)="closeDrawer()">
+    <form class="management-form" (ngSubmit)="submitEdit()">
+      <label class="form-label">Họ và tên<input class="form-control" [(ngModel)]="editForm.fullName" name="editFullName" required></label>
+      <label class="form-label">Số điện thoại<input class="form-control" [(ngModel)]="editForm.phone" name="editPhone"></label>
+      <label class="form-label">Email<input class="form-control" type="email" [(ngModel)]="editForm.email" name="editEmail"></label>
+      <label class="form-label">Địa chỉ<input class="form-control" [(ngModel)]="editForm.address" name="editAddress"></label>
+      <div class="management-form__actions">
+        <button type="button" class="btn btn-outline-secondary" (click)="closeDrawer()">Hủy</button>
+        <button type="submit" class="btn btn-market" [disabled]="isSaving()">Lưu thay đổi</button>
+      </div>
+    </form>
+  </app-management-drawer>
+
+  <app-management-drawer
+    [open]="drawerMode() === 'password'"
+    [title]="'Cấp lại mật khẩu: ' + passwordForm.username"
+    subtitle="Đặt mật khẩu mới cho tài khoản nhân viên"
+    (closed)="closeDrawer()">
+    <form class="management-form" (ngSubmit)="submitResetPassword()">
+      <label class="form-label">Mật khẩu mới<input class="form-control" type="password" [(ngModel)]="passwordForm.newPassword" name="newPassword" required minlength="8"></label>
+      <label class="form-label">Xác nhận mật khẩu mới<input class="form-control" type="password" [(ngModel)]="passwordForm.confirmPassword" name="confirmPassword" required minlength="8"></label>
+      <div class="management-form__actions">
+        <button type="button" class="btn btn-outline-secondary" (click)="closeDrawer()">Hủy</button>
+        <button type="submit" class="btn btn-market" [disabled]="isSaving()">Đặt lại mật khẩu</button>
+      </div>
+    </form>
+  </app-management-drawer>
+</section>

@@ -17,3 +17,18 @@ export interface InventoryProduct {
   origin: { id: string; name: string };
   inventory: { stock: number; minStock?: number; maxStock?: number } | null;
 }
+
+export interface ManagementAccount {
+  id: string;
+  userId: string;
+  username: string | null;
+  role: 'CUSTOMER' | 'STAFF' | 'ADMIN';
+  isActive: boolean;
+  status: 'ACTIVE' | 'BANNED';
+  createdAt: string;
+  displayName: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  image: string | null;
+}

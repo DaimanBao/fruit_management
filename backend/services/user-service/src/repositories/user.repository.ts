@@ -9,6 +9,9 @@ export const userRepository = {
         data: { ...input, phone: input.phone ?? null, email: input.email ?? null, address: null, image: null },
     }),
     findById: (id: string) => prisma.user.findUnique({ where: { id } }),
+    findByIds: (ids: readonly string[]) => (ids.length
+        ? prisma.user.findMany({ where: { id: { in: [...ids] } } })
+        : Promise.resolve([])),
     findByEmail: (email: string) => prisma.user.findUnique({ where: { email } }),
     update: (id: string, data: UserUpdate) => prisma.user.update({ where: { id }, data }),
 

@@ -22,7 +22,7 @@ export class AuthRefreshService {
   private clientRefresh: Observable<void> | null = null;
   private managementRefresh: Observable<void> | null = null;
 
-  refresh(sessionType: SessionType): Observable<void> {
+  refresh(sessionType: SessionType, silent = false): Observable<void> {
     const current = sessionType === 'CLIENT' ? this.clientRefresh : this.managementRefresh;
     if (current) return current;
 
@@ -41,10 +41,10 @@ export class AuthRefreshService {
       catchError((error: unknown) => {
         if (sessionType === 'CLIENT') {
           this.clientStore.signOut();
-          void this.router.navigate(['/auth']);
+          if (!silent) void this.router.navigate(['/auth']);
         } else {
           this.managementStore.signOut();
-          void this.router.navigate(['/management/login']);
+          if (!silent) void this.router.navigate(['/management/login']);
         }
         return throwError(() => error);
       }),

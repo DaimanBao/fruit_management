@@ -17,8 +17,10 @@ managementUsers.get("/:id", userController.getForManagement);
 
 export const serviceUsers = Router();
 serviceUsers.post("/", userController.create);
+serviceUsers.post("/batch", userController.getBatch);
 serviceUsers.get("/by-email", userController.getByEmail);
 serviceUsers.get("/:id", userController.getById);
+serviceUsers.patch("/:id", userController.updateServiceProfile);
 serviceUsers.patch("/:id/phone", userController.updatePhone);
 serviceUsers.patch("/:id/email", userController.updateEmail);
 serviceUsers.delete("/:id/email", userController.removeEmail);
