@@ -28,7 +28,11 @@ export class CheckoutPageComponent implements OnInit {
   voucherCode = '';
   paymentMethod: 'COD' | 'STRIPE' = 'COD';
   readonly form = signal({ customerName: '', customerPhone: '', shippingAddress: '', note: '' });
-  readonly previewTotal = signal<number | null>(null);
+  readonly previewResult = signal<{
+    productDiscountAmount: number;
+    voucherDiscountAmount: number;
+    finalMerchandiseAmount: number;
+  } | null>(null);
   readonly isLoading = signal(true);
   readonly isSubmitting = signal(false);
   readonly errorMessage = signal('');
@@ -56,6 +60,7 @@ export class CheckoutPageComponent implements OnInit {
           this.selectedItemIds.set(this.cart.items().map((item) => item.id));
         }
         this.isLoading.set(false);
+        this.previewVoucher();
       }),
     ).subscribe();
     this.orders.listVouchers().subscribe({
@@ -68,18 +73,26 @@ export class CheckoutPageComponent implements OnInit {
     return this.cart.items().filter((item) => this.selectedItemIds().includes(item.id));
   }
 
-  get total(): number {
-    return this.previewTotal() ?? this.selectedItems.reduce(
+  get subtotal(): number {
+    return this.selectedItems.reduce(
       (sum, item) => sum + (item.product?.price ?? 0) * item.quantity,
       0,
     );
   }
 
+  get productDiscount(): number {
+    return this.previewResult()?.productDiscountAmount ?? 0;
+  }
+
+  get voucherDiscount(): number {
+    return this.previewResult()?.voucherDiscountAmount ?? 0;
+  }
+
+  get total(): number {
+    return this.previewResult()?.finalMerchandiseAmount ?? this.subtotal;
+  }
+
   previewVoucher(): void {
-    if (!this.voucherCode.trim()) {
-      this.previewTotal.set(null);
-      return;
-    }
     const items = this.selectedItems.flatMap((item) => item.product
       ? [{
           supplierProductId: item.supplierProductId,
@@ -87,10 +100,14 @@ export class CheckoutPageComponent implements OnInit {
           quantity: item.quantity,
         }]
       : []);
-    this.orders.previewVoucher(this.voucherCode.trim(), items).subscribe({
-      next: (preview) => this.previewTotal.set(preview.finalMerchandiseAmount),
+    if (!items.length) {
+      this.previewResult.set(null);
+      return;
+    }
+    this.orders.previewVoucher(this.voucherCode.trim() || null, items).subscribe({
+      next: (preview) => this.previewResult.set(preview),
       error: (error: unknown) => {
-        this.previewTotal.set(null);
+        this.previewResult.set(null);
         this.errorMessage.set(apiErrorMessage(error));
       },
     });
@@ -117,14 +134,23 @@ export class CheckoutPageComponent implements OnInit {
         map(() => order),
       )),
       switchMap((order) => this.paymentMethod === 'STRIPE'
-        ? this.orders.simulatePayment(order.id).pipe(
-            map(() => order),
-            catchError(() => of(order)),
+        ? this.orders.createStripeCheckout(order.id).pipe(
+            map((session) => ({ order, checkoutUrl: session.checkoutUrl })),
+            catchError(() => this.orders.simulatePayment(order.id).pipe(
+              map(() => ({ order, checkoutUrl: null as string | null })),
+              catchError(() => of({ order, checkoutUrl: null as string | null })),
+            )),
           )
-        : of(order)),
+        : of({ order, checkoutUrl: null as string | null })),
       finalize(() => this.isSubmitting.set(false)),
     ).subscribe({
-      next: (order) => void this.router.navigate(['/orders', order.id]),
+      next: ({ order, checkoutUrl }) => {
+        if (checkoutUrl) {
+          window.location.href = checkoutUrl;
+          return;
+        }
+        void this.router.navigate(['/orders', order.id]);
+      },
       error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
     });
   }

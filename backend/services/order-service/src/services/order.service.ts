@@ -516,6 +516,16 @@ export const orderService = {
         if (actor.role === "CUSTOMER" && order.status !== "PENDING") {
             throw new AppError(409, "INVALID_ORDER_STATUS", "Customers may cancel only pending orders");
         }
+        if (actor.role === "CUSTOMER") {
+            const payment = await paymentClientApi.getByOrder(id, requestId).catch(() => null);
+            if (payment?.status === "PAID") {
+                throw new AppError(
+                    409,
+                    "ORDER_ALREADY_PAID",
+                    "Đơn hàng đã thanh toán. Nếu cần hủy và hoàn tiền, vui lòng liên hệ cửa hàng để được hỗ trợ.",
+                );
+            }
+        }
         assertOrderTransition(order.status, "CANCELLED");
 
         const cancelledAt = new Date();

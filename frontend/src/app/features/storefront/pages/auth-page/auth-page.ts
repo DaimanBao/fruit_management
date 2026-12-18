@@ -18,12 +18,22 @@ export class AuthPageComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly activeTab = signal<'login' | 'register'>('login');
+  readonly activeTab = signal<'login' | 'register' | 'forgot'>('login');
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
   readonly successMessage = signal('');
   readonly challenge = signal<OtpChallenge | null>(null);
+  readonly forgotChallenge = signal<OtpChallenge | null>(null);
+  readonly showLoginPassword = signal(false);
+  readonly showRegisterPassword = signal(false);
+  readonly showForgotPassword = signal(false);
   loginData = { username: '', password: '' };
+  forgotData = {
+    email: '',
+    otp: '',
+    newPassword: '',
+    confirmPassword: '',
+  };
   registerData = {
     username: '',
     email: '',
@@ -33,10 +43,50 @@ export class AuthPageComponent {
     otp: '',
   };
 
-  switchTab(tab: 'login' | 'register'): void {
+  switchTab(tab: 'login' | 'register' | 'forgot'): void {
     this.activeTab.set(tab);
     this.errorMessage.set('');
     this.successMessage.set('');
+  }
+
+  requestForgotOtp(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.auth.requestForgotPasswordOtp(this.forgotData.email.trim()).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
+      next: (challenge) => {
+        this.forgotChallenge.set(challenge);
+        this.successMessage.set('Mã OTP đã được gửi tới email của bạn.');
+      },
+      error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
+    });
+  }
+
+  onResetPassword(): void {
+    const challenge = this.forgotChallenge();
+    if (!challenge) {
+      this.requestForgotOtp();
+      return;
+    }
+    if (this.forgotData.newPassword !== this.forgotData.confirmPassword) {
+      this.errorMessage.set('Mật khẩu nhập lại chưa khớp.');
+      return;
+    }
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    this.auth.verifyForgotPassword(challenge.challengeId, this.forgotData.otp.trim(), this.forgotData.newPassword).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
+      next: () => {
+        this.forgotChallenge.set(null);
+        this.forgotData = { email: '', otp: '', newPassword: '', confirmPassword: '' };
+        this.activeTab.set('login');
+        this.successMessage.set('Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.');
+      },
+      error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
+    });
   }
 
   onLogin(): void {

@@ -38,6 +38,8 @@ export const gatewayRoutes: GatewayRoute[] = [
         ["POST", "/api/client/auth/register/otp"],
         ["POST", "/api/client/auth/register"],
         ["POST", "/api/client/auth/login"],
+        ["POST", "/api/client/auth/password/forgot/otp"],
+        ["POST", "/api/client/auth/password/forgot/verify"],
         ["POST", "/api/client/auth/refresh"],
         ["POST", "/api/client/auth/logout"],
     ]),
@@ -128,6 +130,8 @@ export const gatewayRoutes: GatewayRoute[] = [
     ...routes("payment", "client", false, [
         ["GET", "/api/client/payments/orders/:orderId"],
         ["POST", "/api/client/payments/orders/:orderId/simulate-pay"],
+        ["POST", "/api/client/payments/orders/:orderId/stripe-checkout"],
+        ["POST", "/api/client/payments/orders/:orderId/stripe-verify"],
     ]),
     ...routes("payment", "management", false, [
         ["GET", "/api/management/payments"],

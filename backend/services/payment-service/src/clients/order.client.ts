@@ -10,14 +10,31 @@ const orderClient = env.ORDER_SERVICE_URL
     })
     : null;
 
-const orderResponseSchema = z.object({
-    success: z.literal(true),
-    data: z.object({ userId: z.uuid() }),
+const orderItemSchema = z.object({
+    productName: z.string().optional(),
+    name: z.string().optional(),
+    quantity: z.number().int().positive(),
+    unitPrice: z.union([z.number(), z.string()]).transform(Number),
 });
 
-export async function assertOrderBelongsToUser(orderId: string, userId: string): Promise<void> {
+const orderResponseSchema = z.object({
+    success: z.literal(true),
+    data: z.object({
+        userId: z.uuid(),
+        discountAmount: z.union([z.number(), z.string()]).transform(Number).optional(),
+        items: z.array(orderItemSchema).optional(),
+    }),
+});
+
+export interface OrderPaymentDetails {
+    userId: string;
+    discountAmount: number;
+    items: Array<{ name: string; quantity: number; unitPrice: number }>;
+}
+
+export async function getOrderForPayment(orderId: string, userId: string): Promise<OrderPaymentDetails | null> {
     if (!orderClient) {
-        return;
+        return null;
     }
 
     const response = await orderClient.get<unknown>(`/internal/service/orders/${orderId}`);
@@ -29,4 +46,18 @@ export async function assertOrderBelongsToUser(orderId: string, userId: string):
     if (parsedResponse.data.data.userId.toLowerCase() !== userId) {
         throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
     }
+
+    return {
+        userId: parsedResponse.data.data.userId,
+        discountAmount: parsedResponse.data.data.discountAmount ?? 0,
+        items: (parsedResponse.data.data.items ?? []).map((item) => ({
+            name: item.productName || item.name || "Sản phẩm",
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+        })),
+    };
+}
+
+export async function assertOrderBelongsToUser(orderId: string, userId: string): Promise<void> {
+    await getOrderForPayment(orderId, userId);
 }

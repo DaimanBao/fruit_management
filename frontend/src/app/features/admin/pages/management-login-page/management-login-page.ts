@@ -21,7 +21,16 @@ import { finalize } from 'rxjs';
           <input class="form-control" name="username" [(ngModel)]="username" autocomplete="username" required>
         </label>
         <label class="form-label">Mật khẩu
-          <input class="form-control" name="password" [(ngModel)]="password" type="password" autocomplete="current-password" required>
+          <div class="password-field">
+            <input class="form-control" name="password" [(ngModel)]="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="current-password" required>
+            <button type="button" class="password-toggle" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'">
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.73 16.11 1 12c.74-1.76 1.87-3.36 3.29-4.66M9.9 4.24A10.94 10.94 0 0 1 12 4c5 0 9.27 3.89 11 8a11.05 11.05 0 0 1-2.16 3.34M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              }
+            </button>
+          </div>
         </label>
         <button class="btn btn-market" [disabled]="isLoading()" type="submit">
           {{ isLoading() ? 'Đang xác thực…' : 'Đăng nhập' }}
@@ -37,6 +46,9 @@ import { finalize } from 'rxjs';
     .management-login__brand span, .management-login > p { color: var(--muted); font-weight: 400; }
     .management-login .form-label { display: grid; gap: .4rem; }
     .management-login .form-control { min-height: 2.9rem; }
+    .password-field { position: relative; display: flex; align-items: center; }
+    .password-field .form-control { padding-right: 2.75rem; width: 100%; }
+    .password-toggle { position: absolute; right: .65rem; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; padding: .25rem; }
     .management-login .btn-market { width: 100%; min-height: 3rem; }
     .management-login > .text-link { display: inline-block; margin-top: 1.5rem; }
   `],
@@ -49,6 +61,7 @@ export class ManagementLoginPageComponent {
   password = '';
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
+  readonly showPassword = signal(false);
 
   login(): void {
     this.isLoading.set(true);

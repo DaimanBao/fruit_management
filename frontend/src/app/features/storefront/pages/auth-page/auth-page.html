@@ -21,10 +21,56 @@
         </div>
         <div>
           <label class="form-label" for="login-password">Mật khẩu</label>
-          <input id="login-password" class="form-control" name="password" [(ngModel)]="loginData.password" type="password" autocomplete="current-password" required>
+          <div class="position-relative">
+            <input id="login-password" class="form-control pe-5" name="password" [(ngModel)]="loginData.password" [type]="showLoginPassword() ? 'text' : 'password'" autocomplete="current-password" required>
+            <button type="button" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y border-0 bg-transparent text-secondary" (click)="showLoginPassword.set(!showLoginPassword())" [attr.aria-label]="showLoginPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'">
+              {{ showLoginPassword() ? '🙈' : '👁️' }}
+            </button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end">
+          <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="switchTab('forgot')">
+            Quên mật khẩu?
+          </button>
         </div>
         <button class="btn btn-market w-100" [disabled]="isLoading()" type="submit">
           {{ isLoading() ? 'Đang đăng nhập…' : 'Đăng nhập' }}
+        </button>
+      </form>
+    } @else if (activeTab() === 'forgot') {
+      <form (ngSubmit)="onResetPassword()" class="vstack gap-3">
+        <div>
+          <label class="form-label" for="forgot-email">Email tài khoản</label>
+          <input id="forgot-email" class="form-control" name="forgotEmail" [(ngModel)]="forgotData.email" type="email" autocomplete="email" [readonly]="!!forgotChallenge()" required>
+        </div>
+        @if (forgotChallenge()) {
+          <div>
+            <label class="form-label" for="forgot-otp">Mã OTP (6 số)</label>
+            <input id="forgot-otp" class="form-control" name="forgotOtp" [(ngModel)]="forgotData.otp" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" required>
+          </div>
+          <div>
+            <label class="form-label" for="forgot-password">Mật khẩu mới</label>
+            <div class="position-relative">
+              <input id="forgot-password" class="form-control pe-5" name="forgotNewPassword" [(ngModel)]="forgotData.newPassword" [type]="showForgotPassword() ? 'text' : 'password'" autocomplete="new-password" minlength="8" required>
+              <button type="button" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y border-0 bg-transparent text-secondary" (click)="showForgotPassword.set(!showForgotPassword())" [attr.aria-label]="showForgotPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'">
+                {{ showForgotPassword() ? '🙈' : '👁️' }}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label" for="forgot-confirm">Nhập lại mật khẩu mới</label>
+            <input id="forgot-confirm" class="form-control" name="forgotConfirmPassword" [(ngModel)]="forgotData.confirmPassword" [type]="showForgotPassword() ? 'text' : 'password'" autocomplete="new-password" required>
+          </div>
+          <button class="btn btn-market w-100" [disabled]="isLoading()" type="submit">
+            {{ isLoading() ? 'Đang đặt lại…' : 'Xác nhận đổi mật khẩu' }}
+          </button>
+        } @else {
+          <button class="btn btn-market w-100" [disabled]="isLoading()" type="submit">
+            {{ isLoading() ? 'Đang gửi mã…' : 'Gửi mã OTP' }}
+          </button>
+        }
+        <button type="button" class="btn btn-link btn-sm text-decoration-none" (click)="switchTab('login')">
+          Quay lại đăng nhập
         </button>
       </form>
     } @else {
@@ -48,11 +94,16 @@
           </div>
           <div>
             <label class="form-label" for="register-password">Mật khẩu</label>
-            <input id="register-password" class="form-control" name="regPassword" [(ngModel)]="registerData.password" type="password" autocomplete="new-password" minlength="8" required>
+            <div class="position-relative">
+              <input id="register-password" class="form-control pe-5" name="regPassword" [(ngModel)]="registerData.password" [type]="showRegisterPassword() ? 'text' : 'password'" autocomplete="new-password" minlength="8" required>
+              <button type="button" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y border-0 bg-transparent text-secondary" (click)="showRegisterPassword.set(!showRegisterPassword())" [attr.aria-label]="showRegisterPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'">
+                {{ showRegisterPassword() ? '🙈' : '👁️' }}
+              </button>
+            </div>
           </div>
           <div>
             <label class="form-label" for="register-confirm">Nhập lại mật khẩu</label>
-            <input id="register-confirm" class="form-control" name="regConfirmPassword" [(ngModel)]="registerData.confirmPassword" type="password" autocomplete="new-password" required>
+            <input id="register-confirm" class="form-control" name="regConfirmPassword" [(ngModel)]="registerData.confirmPassword" [type]="showRegisterPassword() ? 'text' : 'password'" autocomplete="new-password" required>
           </div>
           <button class="btn btn-market w-100" [disabled]="isLoading()" type="submit">
             {{ isLoading() ? 'Đang tạo tài khoản…' : 'Xác thực và tạo tài khoản' }}
