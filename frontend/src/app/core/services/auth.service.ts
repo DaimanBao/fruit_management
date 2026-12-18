@@ -53,6 +53,14 @@ export class AuthService {
     return this.http.post(`${this.clientUrl}/password/change`, { currentPassword, newPassword });
   }
 
+  requestForgotPasswordOtp(email: string): Observable<OtpChallenge> {
+    return this.http.post<OtpChallenge>(`${this.clientUrl}/password/forgot/otp`, { email });
+  }
+
+  verifyForgotPassword(challengeId: string, otp: string, newPassword: string): Observable<unknown> {
+    return this.http.post(`${this.clientUrl}/password/forgot/verify`, { challengeId, otp, newPassword });
+  }
+
   logoutClient(): Observable<unknown> {
     return this.http.post(`${this.clientUrl}/logout`, {}).pipe(
       tap(() => this.clientStore.signOut()),

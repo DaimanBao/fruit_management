@@ -1,7 +1,9 @@
 import { AppError, hasPrismaErrorCode } from "@fruit-management/shared";
 import { createHash } from "node:crypto";
 import { Prisma } from "../generated/prisma/client";
-import { assertOrderBelongsToUser } from "../clients/order.client";
+import { assertOrderBelongsToUser, getOrderForPayment } from "../clients/order.client";
+import { createStripeCheckoutSession, retrieveStripeCheckoutSession, type StripeLineItem } from "../clients/stripe.client";
+import { env } from "../config/env";
 import { paymentRepository, type PaymentWithTransactions } from "../repositories/payment.repository";
 import {
     assertCodCanBeConfirmed,
@@ -165,6 +167,65 @@ export const paymentService = {
     async simulatePayment(orderId: string, userId: string, input: SimulatedPaymentInput) {
         await assertOrderBelongsToUser(orderId, userId);
         return applyOnlineOutcome(orderId, input.outcome, input.providerTransactionId, "SIMULATION");
+    },
+
+    async createStripeCheckout(orderId: string, userId: string) {
+        const order = await getOrderForPayment(orderId, userId);
+        const payment = await getPaymentByOrderId(orderId);
+        assertStripePaymentCanBeCompleted(payment);
+
+        const totalAmount = Math.round(Number(payment.amount));
+        let lineItems: StripeLineItem[];
+
+        if (order && order.items.length > 0 && order.discountAmount <= 0) {
+            lineItems = order.items.map((item) => ({
+                name: item.name,
+                quantity: item.quantity,
+                unitAmount: Math.round(item.unitPrice),
+            }));
+        } else if (order && order.items.length > 0) {
+            const summary = order.items.map((item) => `${item.name} x${item.quantity}`).join(", ");
+            lineItems = [{
+                name: `Đơn hàng #${orderId.slice(0, 8).toUpperCase()}`,
+                description: `${summary} (Đã áp dụng giảm giá ${order.discountAmount.toLocaleString("vi-VN")}đ)`.slice(0, 500),
+                quantity: 1,
+                unitAmount: totalAmount,
+            }];
+        } else {
+            lineItems = [{
+                name: `Đơn hàng #${orderId.slice(0, 8).toUpperCase()}`,
+                quantity: 1,
+                unitAmount: totalAmount,
+            }];
+        }
+
+        const session = await createStripeCheckoutSession({
+            orderId,
+            currency: payment.currency,
+            lineItems,
+            successUrl: `${env.FRONTEND_URL}/payment/success?orderId=${orderId}&session_id={CHECKOUT_SESSION_ID}`,
+            cancelUrl: `${env.FRONTEND_URL}/payment/cancel?orderId=${orderId}`,
+        });
+
+        return {
+            checkoutUrl: session.url,
+            sessionId: session.id,
+        };
+    },
+
+    async verifyStripeCheckout(orderId: string, userId: string, sessionId: string) {
+        await assertOrderBelongsToUser(orderId, userId);
+        const session = await retrieveStripeCheckoutSession(sessionId);
+
+        if (session.payment_status !== "paid") {
+            return getPaymentByOrderId(orderId);
+        }
+
+        return this.processProviderCallback({
+            orderId,
+            providerTransactionId: session.payment_intent || session.id,
+            outcome: "SUCCESS",
+        });
     },
 
     async processProviderCallback(input: ProviderCallbackInput) {

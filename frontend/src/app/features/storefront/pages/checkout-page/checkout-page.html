@@ -23,20 +23,17 @@
           <textarea class="form-control" name="note" [ngModel]="form().note" (ngModelChange)="updateForm('note', $event)" rows="2" maxlength="500"></textarea>
         </label>
         <label class="form-label">Mã ưu đãi
-          <div class="input-group">
-            <select class="form-select" name="voucherCode" [(ngModel)]="voucherCode">
-              <option value="">Không dùng mã</option>
-              @for (voucher of vouchers(); track voucher.id) {
-                <option [value]="voucher.code">{{ voucher.code }} — giảm {{ voucher.discountAmount | number:'1.0-0' }} đ</option>
-              }
-            </select>
-            <button class="btn btn-outline-success" type="button" (click)="previewVoucher()">Kiểm tra</button>
-          </div>
+          <select class="form-select" name="voucherCode" [(ngModel)]="voucherCode" (ngModelChange)="previewVoucher()">
+            <option value="">Không dùng mã</option>
+            @for (voucher of vouchers(); track voucher.id) {
+              <option [value]="voucher.code">{{ voucher.code }} — giảm {{ voucher.discountAmount | number:'1.0-0' }} đ</option>
+            }
+          </select>
         </label>
         <fieldset>
           <legend>Phương thức thanh toán</legend>
           <label class="payment-choice"><input type="radio" name="paymentMethod" value="COD" [(ngModel)]="paymentMethod"> Thanh toán khi nhận hàng (COD)</label>
-          <label class="payment-choice"><input type="radio" name="paymentMethod" value="STRIPE" [(ngModel)]="paymentMethod"> Thẻ (mô phỏng thanh toán)</label>
+          <label class="payment-choice"><input type="radio" name="paymentMethod" value="STRIPE" [(ngModel)]="paymentMethod"> Thanh toán qua thẻ (Stripe)</label>
         </fieldset>
         <button type="submit" class="btn btn-market w-100" [disabled]="isSubmitting()">
           {{ isSubmitting() ? 'Đang tạo đơn…' : 'Đặt hàng' }}
@@ -51,7 +48,15 @@
           </div>
         }
         <hr>
-        <div class="checkout-summary__line"><span>Tạm tính sau ưu đãi</span><strong>{{ total | number:'1.0-0' }} đ</strong></div>
+        <div class="checkout-summary__line"><span>Tạm tính (giá gốc)</span><strong>{{ subtotal | number:'1.0-0' }} đ</strong></div>
+        @if (productDiscount > 0) {
+          <div class="checkout-summary__line text-success"><span>Giảm giá sản phẩm</span><strong>-{{ productDiscount | number:'1.0-0' }} đ</strong></div>
+        }
+        @if (voucherDiscount > 0) {
+          <div class="checkout-summary__line text-success"><span>Voucher ({{ voucherCode }})</span><strong>-{{ voucherDiscount | number:'1.0-0' }} đ</strong></div>
+        }
+        <div class="checkout-summary__line"><span>Giao hàng</span><strong>0 đ</strong></div>
+        <div class="checkout-summary__line"><span>Tổng cộng</span><strong>{{ total | number:'1.0-0' }} đ</strong></div>
       </aside>
     </div>
   }

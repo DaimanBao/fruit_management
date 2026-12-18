@@ -1,6 +1,7 @@
 import { AppError } from "@fruit-management/shared";
 import nodemailer from "nodemailer";
 import { env } from "../config/env";
+import { logger } from "../config/logger";
 
 const transporter = env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASSWORD && env.SMTP_FROM
     ? nodemailer.createTransport({
@@ -15,8 +16,15 @@ const transporter = env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_
     : undefined;
 
 export async function sendEmailOtp(target: string, code: string): Promise<void> {
+    if (!transporter || !env.SMTP_FROM) {
+        if (env.NODE_ENV !== "production") {
+            logger.info({ target, otp: code }, "[DEV] SMTP not configured - OTP code");
+            return;
+        }
+        throw new AppError(502, "OTP_DELIVERY_FAILED", "Verification code could not be sent");
+    }
+
     try {
-        if (!transporter || !env.SMTP_FROM) throw new Error("SMTP is not configured");
         await transporter.sendMail({
             from: env.SMTP_FROM,
             to: target,

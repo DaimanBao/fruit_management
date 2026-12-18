@@ -12,6 +12,8 @@ export const clientPayments = Router();
 clientPayments.use(requireUserContext("CUSTOMER"));
 clientPayments.get("/orders/:orderId", paymentController.getClientByOrder);
 clientPayments.post("/orders/:orderId/simulate-pay", paymentController.simulatePay);
+clientPayments.post("/orders/:orderId/stripe-checkout", paymentController.createStripeCheckout);
+clientPayments.post("/orders/:orderId/stripe-verify", paymentController.verifyStripeCheckout);
 
 export const managementPayments = Router();
 managementPayments.use(requireUserContext("STAFF", "ADMIN"));

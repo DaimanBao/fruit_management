@@ -41,6 +41,10 @@ export const providerCallbackBody = z.strictObject({
     outcome: z.enum(["SUCCESS", "FAILED"]),
 });
 
+export const verifyStripeBody = z.strictObject({
+    sessionId: z.string().trim().min(1).max(255),
+});
+
 export type CreatePaymentInput = z.output<typeof createPaymentBody>;
 export type PaymentListQuery = z.output<typeof paymentListQuery>;
 export type SimulatedPaymentInput = z.output<typeof simulatedPaymentBody>;

@@ -107,6 +107,20 @@ export const routes: Routes = [
         title: 'Thanh toán - Fruit Store',
       },
       {
+        path: 'payment/success',
+        loadComponent: () => import('./features/storefront/pages/payment-success-page/payment-success-page')
+          .then((module) => module.PaymentSuccessPageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Thanh toán thành công - Fruit Store',
+      },
+      {
+        path: 'payment/cancel',
+        loadComponent: () => import('./features/storefront/pages/payment-cancel-page/payment-cancel-page')
+          .then((module) => module.PaymentCancelPageComponent),
+        canActivate: [clientAuthGuard],
+        title: 'Hủy thanh toán - Fruit Store',
+      },
+      {
         path: 'orders',
         loadComponent: () => import('./features/storefront/pages/customer-orders-page/customer-orders-page')
           .then((module) => module.CustomerOrdersPageComponent),

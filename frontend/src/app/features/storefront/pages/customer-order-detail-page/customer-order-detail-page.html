@@ -13,17 +13,22 @@
         <h2>Mặt hàng</h2>
         <div class="order-item-list">
           @for (item of order.items ?? []; track item.id) {
-            <div class="checkout-summary__line">
+            <div class="checkout-summary__line d-flex justify-content-between align-items-baseline gap-3">
               <span>{{ item.productName }} · {{ item.quantity }} {{ item.unitName }}</span>
               <strong>{{ item.subTotal | number:'1.0-0' }} đ</strong>
             </div>
           }
         </div>
         <hr>
-        <div class="checkout-summary__line"><span>Tạm tính</span><strong>{{ order.subTotal | number:'1.0-0' }} đ</strong></div>
-        <div class="checkout-summary__line"><span>Ưu đãi</span><strong>−{{ (order.productDiscountAmount + order.voucherDiscountAmount) | number:'1.0-0' }} đ</strong></div>
-        <div class="checkout-summary__line"><span>Giao hàng</span><strong>{{ order.shippingFee | number:'1.0-0' }} đ</strong></div>
-        <div class="checkout-summary__line order-total"><span>Tổng cộng</span><strong>{{ order.totalAmount | number:'1.0-0' }} đ</strong></div>
+        <div class="checkout-summary__line d-flex justify-content-between align-items-baseline gap-3"><span>Tạm tính (giá gốc)</span><strong>{{ order.subTotal | number:'1.0-0' }} đ</strong></div>
+        @if (order.productDiscountAmount > 0) {
+          <div class="checkout-summary__line d-flex justify-content-between align-items-baseline gap-3 text-success"><span>Giảm giá sản phẩm</span><strong>-{{ order.productDiscountAmount | number:'1.0-0' }} đ</strong></div>
+        }
+        @if (order.voucherDiscountAmount > 0) {
+          <div class="checkout-summary__line d-flex justify-content-between align-items-baseline gap-3 text-success"><span>Voucher ({{ order.voucherCode || 'Mã ưu đãi' }})</span><strong>-{{ order.voucherDiscountAmount | number:'1.0-0' }} đ</strong></div>
+        }
+        <div class="checkout-summary__line d-flex justify-content-between align-items-baseline gap-3"><span>Giao hàng</span><strong>{{ order.shippingFee | number:'1.0-0' }} đ</strong></div>
+        <div class="checkout-summary__line d-flex justify-content-between align-items-baseline gap-3 order-total"><span>Tổng cộng</span><strong>{{ order.totalAmount | number:'1.0-0' }} đ</strong></div>
       </section>
       <aside class="profile-card">
         <h2>Giao đến</h2>
@@ -32,9 +37,13 @@
         <p>{{ order.shippingAddress }}</p>
         <hr>
         <h2>Thanh toán</h2>
-        <p>{{ order.payment?.method === 'STRIPE' ? 'Thẻ (mô phỏng)' : 'Thanh toán khi nhận hàng (COD)' }}</p>
+        <p>{{ order.payment?.method === 'STRIPE' ? 'Thanh toán qua thẻ (Stripe)' : 'Thanh toán khi nhận hàng (COD)' }}</p>
         <p>Trạng thái: {{ order.payment?.status ?? 'Chưa có thông tin' }}</p>
-        @if (order.status === 'PENDING') {
+        @if (order.payment?.status === 'PAID') {
+          <p class="text-muted small mt-3 mb-0">
+            Đơn hàng đã thanh toán. Nếu cần hủy và hoàn tiền, vui lòng liên hệ cửa hàng để được hỗ trợ.
+          </p>
+        } @else if (order.status === 'PENDING') {
           <button class="btn btn-outline-danger mt-3" type="button" [disabled]="isCancelling()" (click)="cancelOrder()">
             {{ isCancelling() ? 'Đang hủy…' : 'Hủy đơn hàng' }}
           </button>

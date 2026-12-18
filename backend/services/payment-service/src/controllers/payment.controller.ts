@@ -9,6 +9,7 @@ import {
     paymentListQuery,
     providerCallbackBody,
     simulatedPaymentBody,
+    verifyStripeBody,
 } from "../validators/payment.validator";
 
 export const paymentController = {
@@ -68,6 +69,27 @@ export const paymentController = {
             response,
             "Payment simulation processed",
             toPaymentDto(await paymentService.simulatePayment(orderId, userId, input)),
+        );
+    },
+
+    async createStripeCheckout(request: Request, response: Response) {
+        const { orderId } = orderIdParams.parse(request.params);
+        const { userId } = getTrustedUserContext(response);
+        sendSuccess(
+            response,
+            "Stripe checkout session created",
+            await paymentService.createStripeCheckout(orderId, userId),
+        );
+    },
+
+    async verifyStripeCheckout(request: Request, response: Response) {
+        const { orderId } = orderIdParams.parse(request.params);
+        const { sessionId } = verifyStripeBody.parse(request.body);
+        const { userId } = getTrustedUserContext(response);
+        sendSuccess(
+            response,
+            "Stripe payment verified",
+            toPaymentDto(await paymentService.verifyStripeCheckout(orderId, userId, sessionId)),
         );
     },
 
