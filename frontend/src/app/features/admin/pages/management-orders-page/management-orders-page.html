@@ -17,7 +17,7 @@
   } @else if (!orders().length) {
     <div class="empty-state"><h2>Không có đơn hàng phù hợp</h2><p>Thay đổi bộ lọc để xem thêm đơn.</p></div>
   } @else {
-    <div class="management-workspace">
+    <div class="management-workspace" [class.management-workspace--detail]="selectedOrder()">
       <div class="table-responsive management-table">
         <table class="table align-middle">
           <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Tổng</th><th>Trạng thái</th><th></th></tr></thead>

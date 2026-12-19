@@ -27,6 +27,10 @@ export class InventoryBatchPageComponent implements OnInit {
     this.loadInventory();
   }
 
+  private formatQuantity(value: number): string {
+    return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
+  }
+
   loadInventory(): void {
     this.isLoading.set(true);
     this.management.supplierProducts().pipe(
@@ -59,7 +63,7 @@ export class InventoryBatchPageComponent implements OnInit {
     }
     if (!await this.confirmations.confirm({
       title: 'Cập nhật tồn kho?',
-      message: `Tồn kho ${product.sku} sẽ thay đổi từ ${stock} thành ${nextStock}.`,
+      message: `Tồn kho ${product.sku} sẽ thay đổi từ ${this.formatQuantity(stock)} thành ${this.formatQuantity(nextStock)}.`,
       confirmLabel: 'Cập nhật tồn kho',
       tone: 'primary',
     })) return;

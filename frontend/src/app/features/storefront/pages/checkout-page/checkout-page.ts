@@ -113,6 +113,10 @@ export class CheckoutPageComponent implements OnInit {
     });
   }
 
+  get selectedVoucher() {
+    return this.voucherCode ? (this.vouchers().find((v) => v.code === this.voucherCode) ?? null) : null;
+  }
+
   placeOrder(): void {
     if (!this.selectedItems.length || this.selectedItems.some((item) => !item.isAvailable)) {
       this.errorMessage.set('Vui lòng kiểm tra các mặt hàng đã chọn trước khi đặt hàng.');

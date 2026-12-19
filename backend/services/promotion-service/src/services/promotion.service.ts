@@ -306,30 +306,37 @@ export const promotionService = {
         const totalItems = available.length;
         const items = available
             .slice((query.page - 1) * query.limit, query.page * query.limit)
-            .map((voucher) => ({
-                id: voucher.id,
-                code: voucher.code,
-                name: voucher.name,
-                description: voucher.description,
-                discountAmount: voucher.discountAmount.toNumber(),
-                minOrderAmount: voucher.minOrderAmount.toNumber(),
-                usageLimit: voucher.usageLimit,
-                perUserLimit: voucher.perUserLimit,
-                startAt: voucher.startAt,
-                endAt: voucher.endAt,
-                usedCount: usageCounts.get(voucher.id) ?? 0,
-                remainingUses: Math.max(0, voucher.usageLimit - (usageCounts.get(voucher.id) ?? 0)),
-                ...(userId
-                    ? {
-                        userUsedCount: userUsageCounts.get(voucher.id) ?? 0,
-                        remainingUserUses: Math.max(
-                            0,
-                            voucher.perUserLimit - (userUsageCounts.get(voucher.id) ?? 0),
-                        ),
-                        isUsedByUser: (userUsageCounts.get(voucher.id) ?? 0) > 0,
-                    }
-                    : {}),
-            }));
+            .map((voucher) => {
+                const userUsedCount = userUsageCounts.get(voucher.id) ?? 0;
+                const maxUsesPerUser = voucher.perUserLimit ?? null;
+                const userRemainingUses = maxUsesPerUser !== null
+                    ? Math.max(0, maxUsesPerUser - userUsedCount)
+                    : null;
+                return {
+                    id: voucher.id,
+                    code: voucher.code,
+                    name: voucher.name,
+                    description: voucher.description,
+                    discountAmount: voucher.discountAmount.toNumber(),
+                    minOrderAmount: voucher.minOrderAmount.toNumber(),
+                    usageLimit: voucher.usageLimit,
+                    perUserLimit: voucher.perUserLimit,
+                    maxUsesPerUser,
+                    startAt: voucher.startAt,
+                    endAt: voucher.endAt,
+                    usedCount: usageCounts.get(voucher.id) ?? 0,
+                    remainingUses: Math.max(0, voucher.usageLimit - (usageCounts.get(voucher.id) ?? 0)),
+                    ...(userId
+                        ? {
+                            userUsedCount,
+                            userRemainingUses,
+                            isExhaustedByUser: userRemainingUses === 0,
+                            remainingUserUses: userRemainingUses ?? 0,
+                            isUsedByUser: userUsedCount > 0,
+                        }
+                        : {}),
+                };
+            });
 
         return {
             items,

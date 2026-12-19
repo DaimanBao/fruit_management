@@ -92,6 +92,7 @@ export interface ProductDiscount {
   startAt: string;
   endAt: string;
   isActive: boolean;
+  deletedAt?: string | null;
 }
 
 export interface Voucher {
@@ -105,7 +106,14 @@ export interface Voucher {
   perUserLimit: number;
   startAt: string;
   endAt: string;
-  remainingUses: number;
+  remainingUses?: number;
+  usedCount?: number;
+  isActive?: boolean;
+  deletedAt?: string | null;
+  userUsedCount?: number;
+  maxUsesPerUser?: number | null;
+  userRemainingUses?: number | null;
+  isExhaustedByUser?: boolean;
 }
 
 export interface CartItem {
