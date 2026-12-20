@@ -1,8 +1,208 @@
 {
     "version": "2.0.0",
+    "inputs": [
+        {
+            "id": "serviceName",
+            "type": "pickString",
+            "description": "Chọn service trong Docker Compose",
+            "options": [
+                "api-gateway",
+                "auth-service",
+                "user-service",
+                "product-service",
+                "order-service",
+                "payment-service",
+                "promotion-service",
+                "nginx-lb"
+            ],
+            "default": "api-gateway"
+        }
+    ],
     "tasks": [
         {
-            "label": "Start Auth Service",
+            "label": "Docker: Start All",
+            "type": "shell",
+            "command": "docker compose up -d",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Rebuild & Start All",
+            "type": "shell",
+            "command": "docker compose up -d --build",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Stop All",
+            "type": "shell",
+            "command": "docker compose stop",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Down All",
+            "type": "shell",
+            "command": "docker compose down",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Status",
+            "type": "shell",
+            "command": "docker compose ps",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Logs (All)",
+            "type": "shell",
+            "command": "docker compose logs -f --tail=100",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Logs (API Gateway)",
+            "type": "shell",
+            "command": "docker compose logs -f --tail=100 api-gateway",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Restart 1 Service",
+            "type": "shell",
+            "command": "docker compose restart ${input:serviceName}",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Rebuild 1 Service",
+            "type": "shell",
+            "command": "docker compose up -d --build ${input:serviceName}",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Stop 1 Service",
+            "type": "shell",
+            "command": "docker compose stop ${input:serviceName}",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Start 1 Service",
+            "type": "shell",
+            "command": "docker compose start ${input:serviceName}",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Docker: Logs (1 Service)",
+            "type": "shell",
+            "command": "docker compose logs -f --tail=100 ${input:serviceName}",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Frontend: Start Dev",
+            "type": "shell",
+            "command": "npm start",
+            "options": {
+                "cwd": "${workspaceFolder}/frontend"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "(Local Fallback) Start Auth Service",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -16,7 +216,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Start User Service",
+            "label": "(Local Fallback) Start User Service",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -30,7 +230,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Start Product Service",
+            "label": "(Local Fallback) Start Product Service",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -44,7 +244,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Start Order Service",
+            "label": "(Local Fallback) Start Order Service",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -58,7 +258,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Start Payment Service",
+            "label": "(Local Fallback) Start Payment Service",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -72,7 +272,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Start Promotion Service",
+            "label": "(Local Fallback) Start Promotion Service",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -86,7 +286,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Start API Gateway",
+            "label": "(Local Fallback) Start API Gateway",
             "type": "shell",
             "command": "npm run dev",
             "options": {
@@ -100,23 +300,23 @@
             "problemMatcher": []
         },
         {
-            "label": "Start All Services",
+            "label": "(Local Fallback) Start All Services",
             "dependsOn": [
-                "Start Auth Service",
-                "Start User Service",
-                "Start Product Service",
-                "Start Order Service",
-                "Start Payment Service",
-                "Start Promotion Service"
+                "(Local Fallback) Start Auth Service",
+                "(Local Fallback) Start User Service",
+                "(Local Fallback) Start Product Service",
+                "(Local Fallback) Start Order Service",
+                "(Local Fallback) Start Payment Service",
+                "(Local Fallback) Start Promotion Service"
             ],
             "dependsOrder": "parallel",
             "problemMatcher": []
         },
         {
-            "label": "Start All Backend",
+            "label": "(Local Fallback) Start All Backend",
             "dependsOn": [
-                "Start All Services",
-                "Start API Gateway"
+                "(Local Fallback) Start All Services",
+                "(Local Fallback) Start API Gateway"
             ],
             "dependsOrder": "parallel",
             "problemMatcher": []
