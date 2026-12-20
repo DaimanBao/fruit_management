@@ -24,6 +24,16 @@ export class AuthService {
     );
   }
 
+  loginWithGoogle(idToken: string): Observable<AccessResponse> {
+    return this.http.post<AccessResponse>(`${this.clientUrl}/google`, { idToken }).pipe(
+      tap((response) => {
+        if (!this.clientStore.signIn(response.accessToken, response.account)) {
+          throw new Error('Google login returned a token for the wrong session namespace');
+        }
+      }),
+    );
+  }
+
   loginManagement(username: string, password: string): Observable<AccessResponse> {
     return this.http.post<AccessResponse>(`${this.managementUrl}/login`, { username, password }).pipe(
       tap((response) => {

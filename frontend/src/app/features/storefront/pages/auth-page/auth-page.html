@@ -115,6 +115,26 @@
         }
       </form>
     }
+
+    @if (activeTab() === 'login' || activeTab() === 'register') {
+      <div class="d-flex align-items-center gap-2 my-3 text-secondary small">
+        <hr class="flex-grow-1 m-0">
+        <span>Hoặc</span>
+        <hr class="flex-grow-1 m-0">
+      </div>
+      @if (hasGoogleClientId) {
+        <div #googleBtnContainer class="d-flex justify-content-center"></div>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2"
+          (click)="onMissingGoogleConfig()"
+        >
+          <i class="fa-brands fa-google"></i>
+          <span>Tiếp tục với Google</span>
+        </button>
+      }
+    }
   </div>
   </div>
 </section>

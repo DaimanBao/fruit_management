@@ -34,6 +34,7 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-fruit_admin}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/fruit_auth_db
       USER_SERVICE_URL: http://user-service:3002
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     expose:
       - "3001"
     depends_on:
