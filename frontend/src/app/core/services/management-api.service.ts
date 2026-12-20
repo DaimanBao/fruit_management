@@ -115,6 +115,18 @@ export class ManagementApiService {
   }): Observable<ProductDiscount> {
     return this.http.post<ProductDiscount>(`${this.baseUrl}/promotions/product-discounts`, input);
   }
+  updateProductDiscount(id: string, input: {
+    code?: string; name?: string; description?: string | null; discountPercent?: number;
+    applyToAll?: boolean; supplierProductIds?: string[]; startAt?: string; endAt?: string; isActive?: boolean;
+  }): Observable<ProductDiscount> {
+    return this.http.patch<ProductDiscount>(`${this.baseUrl}/promotions/product-discounts/${id}`, input);
+  }
+  deleteProductDiscount(id: string): Observable<ProductDiscount> {
+    return this.http.delete<ProductDiscount>(`${this.baseUrl}/promotions/product-discounts/${id}`);
+  }
+  restoreProductDiscount(id: string): Observable<ProductDiscount> {
+    return this.http.post<ProductDiscount>(`${this.baseUrl}/promotions/product-discounts/${id}/restore`, {});
+  }
   vouchers(): Observable<PagedResult<Voucher>> {
     return this.http.get<PagedResult<Voucher>>(`${this.baseUrl}/promotions/vouchers`, {
       params: new HttpParams().set('page', 1).set('limit', 100),
@@ -125,6 +137,18 @@ export class ManagementApiService {
     usageLimit: number; perUserLimit: number; startAt: string; endAt: string;
   }): Observable<Voucher> {
     return this.http.post<Voucher>(`${this.baseUrl}/promotions/vouchers`, input);
+  }
+  updateVoucher(id: string, input: {
+    code?: string; name?: string; discountAmount?: number; minOrderAmount?: number;
+    usageLimit?: number; perUserLimit?: number; startAt?: string; endAt?: string; isActive?: boolean;
+  }): Observable<Voucher> {
+    return this.http.patch<Voucher>(`${this.baseUrl}/promotions/vouchers/${id}`, input);
+  }
+  deleteVoucher(id: string): Observable<Voucher> {
+    return this.http.delete<Voucher>(`${this.baseUrl}/promotions/vouchers/${id}`);
+  }
+  restoreVoucher(id: string): Observable<Voucher> {
+    return this.http.post<Voucher>(`${this.baseUrl}/promotions/vouchers/${id}/restore`, {});
   }
 
   staffList(search = '', page = 1): Observable<PagedResult<ManagementAccount>> {

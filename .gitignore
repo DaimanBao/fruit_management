@@ -40,3 +40,5 @@ temp/
 
 # Backend process management
 backend/scripts/.pids/
+
+.commandcode

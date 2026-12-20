@@ -105,7 +105,7 @@
       <div class="table-responsive management-table"><table class="table align-middle">
           <thead><tr><th>Mặt hàng / SKU</th><th>Nhà cung cấp</th><th>Xuất xứ</th><th>Giá bán</th><th>Tồn</th><th></th></tr></thead>
           <tbody>@for (product of supplierProducts(); track product.id) {
-            <tr><td>{{ product.product.name }}<small class="d-block text-secondary">{{ product.sku }}</small></td><td>{{ product.supplier.name }}</td><td>{{ product.origin.name }}</td><td>{{ product.price | number:'1.0-0' }} đ</td><td>{{ product.inventory?.stock ?? 0 }}</td><td class="text-end"><button class="btn btn-sm btn-outline-success me-1" type="button" (click)="editPrice(product)">Sửa</button><button class="btn btn-sm btn-outline-danger" type="button" (click)="deletePrice(product.id)">Xóa</button></td></tr>
+            <tr><td>{{ product.product.name }}<small class="d-block text-secondary">{{ product.sku }}</small></td><td>{{ product.supplier.name }}</td><td>{{ product.origin.name }}</td><td>{{ product.price | number:'1.0-0' }} đ</td><td>{{ (product.inventory?.stock ?? 0) | number:'1.0-2' }}</td><td class="text-end"><button class="btn btn-sm btn-outline-success me-1" type="button" (click)="editPrice(product)">Sửa</button><button class="btn btn-sm btn-outline-danger" type="button" (click)="deletePrice(product.id)">Xóa</button></td></tr>
           }</tbody>
       </table></div>
     }
