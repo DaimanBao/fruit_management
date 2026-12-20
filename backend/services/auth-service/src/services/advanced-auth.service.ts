@@ -29,8 +29,44 @@ export async function googleAuth(idToken: string, requestId?: string) {
         };
     }
 
-    if (identity.email && await findUserByEmail(identity.email, requestId)) {
-        throw new AppError(409, "EMAIL_ALREADY_EXISTS", "Email is already in use");
+    const existingUser = identity.email ? await findUserByEmail(identity.email, requestId) : null;
+    if (existingUser) {
+        const account = await accountByUserId(existingUser.id);
+        if (account) {
+            requireEligibleAccount(account, "CLIENT");
+            await prisma.oAuthAccount.upsert({
+                where: {
+                    accountId_provider: {
+                        accountId: account.id,
+                        provider: "GOOGLE",
+                    },
+                },
+                update: { providerAccountId: identity.sub },
+                create: {
+                    accountId: account.id,
+                    provider: "GOOGLE",
+                    providerAccountId: identity.sub,
+                },
+            });
+            const token = await prisma.$transaction((tx) => createRefreshToken(tx, account.id));
+            return {
+                created: false,
+                token,
+                data: { ...accessResponse(account, "CLIENT"), account: publicAccount(account) },
+            };
+        }
+
+        const newAccount = await createGoogleCustomerAccount({
+            id: randomUUID(),
+            userId: existingUser.id,
+            providerAccountId: identity.sub,
+        });
+        const token = await prisma.$transaction((tx) => createRefreshToken(tx, newAccount.id));
+        return {
+            created: true,
+            token,
+            data: { ...accessResponse(newAccount, "CLIENT"), account: publicAccount(newAccount) },
+        };
     }
 
     const userId = randomUUID();

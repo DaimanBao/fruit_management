@@ -38,6 +38,7 @@ export const gatewayRoutes: GatewayRoute[] = [
         ["POST", "/api/client/auth/register/otp"],
         ["POST", "/api/client/auth/register"],
         ["POST", "/api/client/auth/login"],
+        ["POST", "/api/client/auth/google"],
         ["POST", "/api/client/auth/password/forgot/otp"],
         ["POST", "/api/client/auth/password/forgot/verify"],
         ["POST", "/api/client/auth/refresh"],

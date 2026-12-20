@@ -1,11 +1,31 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, NgZone, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { environment } from '../../../../core/environment';
 import { AuthService } from '../../../../core/services/auth.service';
 import { OtpChallenge } from '../../../../core/models/api.model';
 import { apiErrorMessage } from '../../../../core/errors/api-error-message';
 import { finalize } from 'rxjs';
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: { theme?: string; size?: string; width?: number; text?: string; locale?: string },
+          ) => void;
+        };
+      };
+    };
+  }
+}
 
 @Component({
   selector: 'app-auth-page',
@@ -14,9 +34,14 @@ import { finalize } from 'rxjs';
   templateUrl: './auth-page.html',
   styleUrl: './auth-page.scss',
 })
-export class AuthPageComponent {
+export class AuthPageComponent implements AfterViewInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly ngZone = inject(NgZone);
+
+  @ViewChild('googleBtnContainer') googleBtnContainer?: ElementRef<HTMLDivElement>;
+  readonly hasGoogleClientId = Boolean(environment.googleClientId?.trim());
+  private googleInitialized = false;
 
   readonly activeTab = signal<'login' | 'register' | 'forgot'>('login');
   readonly isLoading = signal(false);
@@ -43,10 +68,67 @@ export class AuthPageComponent {
     otp: '',
   };
 
+  ngAfterViewInit(): void {
+    this.renderGoogleButton();
+  }
+
   switchTab(tab: 'login' | 'register' | 'forgot'): void {
     this.activeTab.set(tab);
     this.errorMessage.set('');
     this.successMessage.set('');
+    if (tab !== 'forgot') {
+      setTimeout(() => this.renderGoogleButton(), 0);
+    }
+  }
+
+  onMissingGoogleConfig(): void {
+    this.errorMessage.set('Chưa cấu hình GOOGLE_CLIENT_ID trong environment.');
+  }
+
+  private renderGoogleButton(attempt = 0): void {
+    if (!this.hasGoogleClientId || this.activeTab() === 'forgot') {
+      return;
+    }
+    const container = this.googleBtnContainer?.nativeElement;
+    const googleId = window.google?.accounts?.id;
+    if (!container || !googleId) {
+      if (attempt < 15) {
+        setTimeout(() => this.renderGoogleButton(attempt + 1), 200);
+      }
+      return;
+    }
+    if (!this.googleInitialized) {
+      googleId.initialize({
+        client_id: environment.googleClientId.trim(),
+        callback: (response) => {
+          this.ngZone.run(() => this.handleGoogleCredential(response.credential));
+        },
+      });
+      this.googleInitialized = true;
+    }
+    container.innerHTML = '';
+    googleId.renderButton(container, {
+      theme: 'outline',
+      size: 'large',
+      width: 340,
+      text: 'continue_with',
+      locale: 'vi',
+    });
+  }
+
+  private handleGoogleCredential(credential?: string): void {
+    if (!credential) {
+      this.errorMessage.set('Không nhận được thông tin xác thực từ Google.');
+      return;
+    }
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    this.auth.loginWithGoogle(credential).pipe(
+      finalize(() => this.isLoading.set(false)),
+    ).subscribe({
+      next: () => void this.router.navigate(['/']),
+      error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
+    });
   }
 
   requestForgotOtp(): void {
