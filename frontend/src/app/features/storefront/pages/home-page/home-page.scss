@@ -1,0 +1,78 @@
+/* Hero Section */
+.hero-banner {
+  background: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+    url('https://images.unsplash.com/photo-1610832958506-aa56368176cf?q=80&w=2070&auto=format&fit=crop');
+  background-size: cover;
+  background-position: center;
+  border-radius: 30px;
+  color: white;
+  padding: 100px 0;
+  margin-bottom: 50px;
+}
+
+/* Feature Cards */
+.feature-box {
+  transition: all 0.3s ease;
+  border: none;
+  border-radius: 20px;
+  background: #fff;
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08) !important;
+  }
+}
+
+.icon-circle {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin-bottom: 15px;
+}
+
+/* Product Card */
+.product-card-home {
+  border: none;
+  border-radius: 20px;
+  transition: all 0.3s ease;
+  overflow: hidden;
+
+  &:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1) !important;
+
+    .img-wrapper img {
+      transform: scale(1.1);
+    }
+  }
+}
+
+.img-wrapper {
+  position: relative;
+  overflow: hidden;
+
+  img {
+    transition: transform 0.5s ease;
+  }
+}
+
+/* Newsletter */
+.newsletter-section {
+  background: #e8f5e9;
+  border-radius: 30px;
+  border: none !important;
+}
+
+.newsletter-input {
+  border-radius: 50px 0 0 50px;
+  padding-left: 25px;
+  border: none;
+}
+
+.newsletter-btn {
+  border-radius: 0 50px 50px 0;
+  padding: 0 30px;
+}

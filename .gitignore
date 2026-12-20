@@ -24,7 +24,6 @@ npm-debug.log*
 Thumbs.db
 
 # IDE local settings
-.vscode/
 !.vscode/extensions.json
 !.vscode/settings.json
 .idea/
@@ -34,7 +33,12 @@ tmp/
 temp/
 
 #Prisma
-.agents
 .claude
 .windsurf
-/src/generated/prisma
+# Prisma generated client
+**/src/generated/prisma/
+
+# Backend process management
+backend/scripts/.pids/
+
+.commandcode

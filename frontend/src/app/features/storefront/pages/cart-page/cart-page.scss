@@ -1,0 +1,46 @@
+.cart-page {
+  min-width: 0;
+}
+
+.cart-select-all {
+  padding-inline: .5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-select-all .form-check-input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+.cart-line .form-check-input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.cart-line > button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: .65rem;
+}
+
+.cart-line > button:hover {
+  background: #fbe9e7;
+}
+
+.cart-summary {
+  box-shadow: 0 .65rem 1.8rem rgb(28 45 34 / 5%);
+}
+
+.cart-summary h2 {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+  .cart-select-all {
+    flex-wrap: wrap;
+  }
+}

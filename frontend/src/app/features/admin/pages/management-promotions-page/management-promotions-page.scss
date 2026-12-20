@@ -1,0 +1,85 @@
+.promo-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.promo-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+  background: #ffffff;
+  border: 1px solid #dfe8df;
+  border-radius: 0.85rem;
+
+  &__label {
+    font-size: 0.85rem;
+    color: #5c6f64;
+    font-weight: 500;
+  }
+
+  &__value {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+}
+
+.promo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+
+  &__search {
+    width: 240px;
+  }
+
+  &__select {
+    width: 190px;
+  }
+}
+
+.promo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-active {
+    background: #e6f4ea;
+    color: #137333;
+  }
+
+  &.is-inactive {
+    background: #f1f3f4;
+    color: #5f6368;
+  }
+
+  &.is-expired {
+    background: #fce8e6;
+    color: #c5221f;
+  }
+}
+
+.promo-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .promo-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .promo-filters__search,
+  .promo-filters__select {
+    width: 100%;
+  }
+}

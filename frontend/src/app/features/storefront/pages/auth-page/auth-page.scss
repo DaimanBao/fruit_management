@@ -1,0 +1,47 @@
+.auth-shell {
+  display: grid;
+  min-height: 65vh;
+  align-items: center;
+  justify-items: center;
+  padding-block: 2rem;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  padding: clamp(1.4rem, 5vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 1rem 2.8rem rgb(28 45 34 / 8%);
+}
+
+.auth-story { margin-bottom: 1.4rem; }
+.auth-story h1 { margin: .4rem 0 .65rem; font-size: clamp(1.8rem, 7vw, 2.25rem); line-height: 1.1; }
+.auth-story p:last-child { margin: 0; color: var(--muted); }
+.auth-panel { min-width: 0; }
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .3rem;
+  margin-bottom: 1.35rem;
+  padding: .3rem;
+  border-radius: 2rem;
+  background: var(--citrus);
+}
+.auth-tabs button {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 2rem;
+  background: transparent;
+  color: #536459;
+  font-weight: 700;
+}
+.auth-tabs button.active { background: white; color: var(--leaf); box-shadow: 0 .15rem .5rem rgb(27 67 50 / 12%); }
+.auth-tabs button:focus-visible { outline: 3px solid var(--mango); outline-offset: 2px; }
+.auth-panel .form-control { min-height: 2.9rem; }
+.auth-panel .btn-market { min-height: 3rem; }
+
+@media (max-width: 480px) {
+  .auth-shell { min-height: 0; padding-block: .5rem; }
+  .auth-card { padding: 1.2rem; }
+}

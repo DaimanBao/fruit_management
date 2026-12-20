@@ -1,0 +1,113 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div><p class="eyebrow">Danh mục và giá bán</p><h1>Quản lý danh mục</h1></div>
+    <button class="btn btn-outline-success" type="button" (click)="loadCatalog()">Làm mới</button>
+  </header>
+  @if (errorMessage()) { <div class="alert alert-warning" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+  <nav class="management-tabs" aria-label="Nhóm danh mục">
+    <button type="button" [class.active]="activeSection === 'prices'" (click)="selectSection('prices')">Bảng giá</button>
+    <button type="button" [class.active]="activeSection === 'categories'" (click)="selectSection('categories')">Danh mục</button>
+    <button type="button" [class.active]="activeSection === 'products'" (click)="selectSection('products')">Sản phẩm</button>
+    <button type="button" [class.active]="activeSection === 'suppliers'" (click)="selectSection('suppliers')">Nhà cung cấp</button>
+  </nav>
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải danh mục…</div>
+  } @else {
+    @if (activeSection === 'categories') {
+      <div class="management-section-toolbar">
+        <p>Quản lý các nhóm sản phẩm đang hiển thị tại cửa hàng.</p>
+        <button class="btn btn-market" type="button" (click)="openForm('categories')">Thêm danh mục</button>
+      </div>
+      <app-management-drawer [open]="activeForm() === 'categories'" [title]="editingCategoryId ? 'Sửa danh mục' : 'Thêm danh mục'" (closed)="closeForm()">
+        <form class="vstack gap-3" (ngSubmit)="saveCategory()">
+          <label class="form-label">Tên danh mục<input class="form-control" name="categoryName" [(ngModel)]="categoryName" required maxlength="150"></label>
+          <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang lưu…' : 'Lưu danh mục' }}</button>
+          <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
+        </form>
+      </app-management-drawer>
+      <div class="table-responsive management-table"><table class="table align-middle">
+          <thead><tr><th>Tên</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody>@for (category of categories(); track category.id) {
+            <tr><td>{{ category.name }}</td><td>{{ category.isActive ? 'Đang bật' : 'Đã tắt' }}</td><td class="text-end"><button class="btn btn-sm btn-outline-success me-1" type="button" (click)="editCategory(category)">Sửa</button><button class="btn btn-sm btn-outline-danger" type="button" (click)="deleteCategory(category.id)">Xóa</button></td></tr>
+          }</tbody>
+      </table></div>
+    }
+
+    @if (activeSection === 'products') {
+      <div class="management-section-toolbar">
+        <p>Thông tin cơ bản và phân loại sản phẩm.</p>
+        <button class="btn btn-market" type="button" (click)="openForm('products')">Thêm sản phẩm</button>
+      </div>
+      <app-management-drawer [open]="activeForm() === 'products'" [title]="productForm.id ? 'Sửa sản phẩm' : 'Thêm sản phẩm'" (closed)="closeForm()">
+        <form class="vstack gap-3" (ngSubmit)="saveProduct()">
+          <label class="form-label">Tên<input class="form-control" name="productName" [(ngModel)]="productForm.name" required maxlength="200"></label>
+          <label class="form-label">Danh mục<select class="form-select" name="productCategory" [(ngModel)]="productForm.categoryId" required><option value="">Chọn danh mục</option>@for (category of categories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }</select></label>
+          <label class="form-label">Đơn vị<select class="form-select" name="productUnit" [(ngModel)]="productForm.unitId" required><option value="">Chọn đơn vị</option>@for (unit of units(); track unit.id) { <option [value]="unit.id">{{ unit.name }}</option> }</select></label>
+          <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang lưu…' : 'Lưu sản phẩm' }}</button>
+          <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
+        </form>
+      </app-management-drawer>
+      <div class="table-responsive management-table"><table class="table align-middle">
+          <thead><tr><th>Tên sản phẩm</th><th>Danh mục ID</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody>@for (product of products(); track product.id) {
+            <tr><td>{{ product.name }}</td><td class="text-secondary small">{{ product.categoryId }}</td><td>{{ product.isActive ? 'Đang bật' : 'Đã tắt' }}</td><td class="text-end"><button class="btn btn-sm btn-outline-success me-1" type="button" (click)="editProduct(product)">Sửa</button><button class="btn btn-sm btn-outline-danger" type="button" (click)="deleteProduct(product.id)">Xóa</button></td></tr>
+          }</tbody>
+      </table></div>
+    }
+
+    @if (activeSection === 'suppliers') {
+      <div class="management-section-toolbar">
+        <p>Thông tin liên hệ của các đối tác cung ứng.</p>
+        <button class="btn btn-market" type="button" (click)="openForm('suppliers')">Thêm nhà cung cấp</button>
+      </div>
+      <app-management-drawer [open]="activeForm() === 'suppliers'" [title]="supplierForm.id ? 'Sửa nhà cung cấp' : 'Thêm nhà cung cấp'" (closed)="closeForm()">
+        <form class="vstack gap-3" (ngSubmit)="saveSupplier()">
+          <label class="form-label">Mã<input class="form-control" name="supplierCode" [(ngModel)]="supplierForm.code" [readonly]="!!supplierForm.id" required></label>
+          <label class="form-label">Tên<input class="form-control" name="supplierName" [(ngModel)]="supplierForm.name" required></label>
+          <label class="form-label">Người liên hệ<input class="form-control" name="contactName" [(ngModel)]="supplierForm.contactName"></label>
+          <label class="form-label">Điện thoại<input class="form-control" name="supplierPhone" [(ngModel)]="supplierForm.phone" required></label>
+          <label class="form-label">Email<input class="form-control" name="supplierEmail" [(ngModel)]="supplierForm.email" type="email"></label>
+          <label class="form-label">Địa chỉ<input class="form-control" name="supplierAddress" [(ngModel)]="supplierForm.address" required></label>
+          <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang lưu…' : 'Lưu nhà cung cấp' }}</button>
+          <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
+        </form>
+      </app-management-drawer>
+      <div class="table-responsive management-table"><table class="table align-middle">
+          <thead><tr><th>Mã</th><th>Nhà cung cấp</th><th>Điện thoại</th><th></th></tr></thead>
+          <tbody>@for (supplier of suppliers(); track supplier.id) {
+            <tr><td>{{ supplier.code }}</td><td>{{ supplier.name }}</td><td>{{ supplier.phone }}</td><td class="text-end"><button class="btn btn-sm btn-outline-success me-1" type="button" (click)="editSupplier(supplier)">Sửa</button><button class="btn btn-sm btn-outline-danger" type="button" (click)="deleteSupplier(supplier.id)">Xóa</button></td></tr>
+          }</tbody>
+      </table></div>
+    }
+
+    @if (activeSection === 'prices') {
+      <div class="management-section-toolbar">
+        <p>Giá bán, xuất xứ và tồn đầu theo từng nhà cung cấp.</p>
+        <button class="btn btn-market" type="button" (click)="openForm('prices')">Thêm mặt hàng</button>
+      </div>
+      <app-management-drawer [open]="activeForm() === 'prices'" [title]="priceForm.id ? 'Sửa mặt hàng cung ứng' : 'Thêm mặt hàng cung ứng'" (closed)="closeForm()">
+        <form class="vstack gap-3" (ngSubmit)="savePrice()">
+          @if (!priceForm.id) {
+            <label class="form-label">Sản phẩm<select class="form-select" name="priceProduct" [(ngModel)]="priceForm.productId" required><option value="">Chọn sản phẩm</option>@for (product of products(); track product.id) { <option [value]="product.id">{{ product.name }}</option> }</select></label>
+            <label class="form-label">Nhà cung cấp<select class="form-select" name="priceSupplier" [(ngModel)]="priceForm.supplierId" required><option value="">Chọn nhà cung cấp</option>@for (supplier of suppliers(); track supplier.id) { <option [value]="supplier.id">{{ supplier.name }}</option> }</select></label>
+            <label class="form-label">SKU<input class="form-control" name="priceSku" [(ngModel)]="priceForm.sku"></label>
+          }
+          <label class="form-label">Xuất xứ<select class="form-select" name="priceOrigin" [(ngModel)]="priceForm.originId" required><option value="">Chọn xuất xứ</option>@for (origin of origins(); track origin.id) { <option [value]="origin.id">{{ origin.name }}</option> }</select></label>
+          <label class="form-label">Mô tả<input class="form-control" name="priceDescription" [(ngModel)]="priceForm.description"></label>
+          @if (!priceForm.id) { <label class="form-label">Giá vốn<input class="form-control" name="costPrice" [(ngModel)]="priceForm.costPrice" type="number" min="0" step="0.01" required></label> }
+          <label class="form-label">Giá bán<input class="form-control" name="salePrice" [(ngModel)]="priceForm.price" type="number" min="0.01" step="0.01" required></label>
+          @if (!priceForm.id) { <label class="form-label">Tồn đầu<input class="form-control" name="initialStock" [(ngModel)]="priceForm.initialStock" type="number" min="0" step="0.001"></label> }
+          <button class="btn btn-market" type="submit" [disabled]="isSaving()">{{ isSaving() ? 'Đang lưu…' : 'Lưu mặt hàng' }}</button>
+          <button class="btn btn-light" type="button" [disabled]="isSaving()" (click)="closeForm()">Hủy</button>
+        </form>
+      </app-management-drawer>
+      <div class="table-responsive management-table"><table class="table align-middle">
+          <thead><tr><th>Mặt hàng / SKU</th><th>Nhà cung cấp</th><th>Xuất xứ</th><th>Giá bán</th><th>Tồn</th><th></th></tr></thead>
+          <tbody>@for (product of supplierProducts(); track product.id) {
+            <tr><td>{{ product.product.name }}<small class="d-block text-secondary">{{ product.sku }}</small></td><td>{{ product.supplier.name }}</td><td>{{ product.origin.name }}</td><td>{{ product.price | number:'1.0-0' }} đ</td><td>{{ (product.inventory?.stock ?? 0) | number:'1.0-2' }}</td><td class="text-end"><button class="btn btn-sm btn-outline-success me-1" type="button" (click)="editPrice(product)">Sửa</button><button class="btn btn-sm btn-outline-danger" type="button" (click)="deletePrice(product.id)">Xóa</button></td></tr>
+          }</tbody>
+      </table></div>
+    }
+  }
+</section>

@@ -1,0 +1,75 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div>
+      <p class="eyebrow">Tài khoản người mua</p>
+      <h1>Quản lý khách hàng</h1>
+    </div>
+  </header>
+
+  <form class="management-filters" (ngSubmit)="loadCustomers()">
+    <input
+      class="form-control"
+      type="search"
+      [(ngModel)]="search"
+      name="search"
+      placeholder="Tìm theo tên, username, email, SĐT…">
+    <button type="submit" class="btn btn-market">Tìm kiếm</button>
+  </form>
+
+  @if (errorMessage()) { <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div> }
+  @if (successMessage()) { <div class="alert alert-success" role="status">{{ successMessage() }}</div> }
+
+  @if (isLoading()) {
+    <div class="loading-state" role="status"><span class="spinner-border spinner-border-sm"></span> Đang tải danh sách khách hàng…</div>
+  } @else if (!customers().length) {
+    <div class="empty-state"><h2>Chưa có khách hàng phù hợp</h2><p>Thử thay đổi từ khóa tìm kiếm.</p></div>
+  } @else {
+    <div class="table-responsive management-table">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Khách hàng</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Số điện thoại</th>
+            <th>Trạng thái</th>
+            <th>Ngày tạo</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (customer of customers(); track customer.userId) {
+            <tr>
+              <td>
+                <strong>{{ customer.displayName || 'Khách hàng' }}</strong>
+                @if (customer.address) {
+                  <div class="text-secondary small">{{ customer.address }}</div>
+                }
+              </td>
+              <td><code>{{ customer.username || 'Google' }}</code></td>
+              <td>{{ customer.email || '—' }}</td>
+              <td>{{ customer.phone || '—' }}</td>
+              <td>
+                <span class="status-pill" [class.status-pill--active]="customer.isActive" [class.status-pill--banned]="!customer.isActive">
+                  {{ customer.isActive ? 'Hoạt động' : 'Đã khóa' }}
+                </span>
+              </td>
+              <td>{{ customer.createdAt | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-outline-danger]="customer.isActive"
+                  [class.btn-outline-success]="!customer.isActive"
+                  [disabled]="isSaving()"
+                  (click)="toggleBan(customer)">
+                  {{ customer.isActive ? 'Khóa tài khoản' : 'Mở khóa' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
